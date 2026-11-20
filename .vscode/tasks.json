@@ -1,0 +1,23 @@
+{
+    // Ctrl+Shift+B compila; "Compilar y correr" desde Terminal > Ejecutar tarea
+    // En Linux usa compilar.sh y en Windows compilar.bat (mismo resultado)
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Compilar",
+            "type": "shell",
+            "command": "./compilar.sh",
+            "windows": { "command": ".\\compilar.bat" },
+            "group": { "kind": "build", "isDefault": true },
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            "label": "Compilar y correr",
+            "type": "shell",
+            "command": "./compilar.sh correr",
+            "windows": { "command": ".\\compilar.bat correr" },
+            "group": "build",
+            "problemMatcher": ["$gcc"]
+        }
+    ]
+}

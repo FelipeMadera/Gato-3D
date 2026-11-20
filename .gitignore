@@ -1,0 +1,14 @@
+# Ejecutables y archivos de compilacion (cada quien los genera)
+gato3d
+Gato3D.exe
+*.o
+obj/
+Makefile.win
+*.layout
+
+# Codigo descargado de raylib (pesa mucho; lo baja cada script)
+terceros/
+
+# Datos locales del juego
+perfiles.txt
+screenshot*.png

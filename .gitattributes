@@ -1,0 +1,7 @@
+# Saltos de linea correctos en cada sistema
+*.bat  text eol=crlf
+*.sh   text eol=lf
+*.cpp  text eol=lf
+*.h    text eol=lf
+*.md   text eol=lf
+*.a    binary

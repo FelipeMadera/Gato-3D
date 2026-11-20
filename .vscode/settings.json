@@ -1,0 +1,7 @@
+{
+    // UTF-8 con BOM en el codigo: asi Dev-C++ reconoce los acentos y no los rompe al guardar
+    "[cpp]": { "files.encoding": "utf8bom" },
+    "files.associations": { "*.h": "cpp" },
+    "files.eol": "\n",
+    "[bat]": { "files.eol": "\r\n" }
+}
