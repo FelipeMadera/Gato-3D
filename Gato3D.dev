@@ -28,7 +28,7 @@ Folders=
 IncludeVersionInfo=0
 SupportXPThemes=0
 CompilerSet=0
-UnitCount=3
+UnitCount=5
 
 [VersionInfo]
 Major=1
@@ -71,6 +71,26 @@ BuildCmd=
 
 [Unit3]
 FileName=src\tablero.h
+CompileCpp=1
+Folder=
+Compile=0
+Link=0
+Priority=1000
+OverrideBuildCmd=0
+BuildCmd=
+
+[Unit4]
+FileName=src\ia.cpp
+CompileCpp=1
+Folder=
+Compile=1
+Link=1
+Priority=1000
+OverrideBuildCmd=0
+BuildCmd=
+
+[Unit5]
+FileName=src\ia.h
 CompileCpp=1
 Folder=
 Compile=0

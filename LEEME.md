@@ -140,3 +140,18 @@ Windows (cmd, con el g++ de Dev-C++ en el PATH):
 ```bat
 g++ -std=c++17 -Wall pruebas\probar_motor.cpp src\tablero.cpp -o probar_motor.exe && probar_motor.exe
 ```
+
+## Pruebas de la IA (los 3 bots)
+
+`pruebas/probar_ia.cpp` revisa que los bots ganen y bloqueen, que el Imposible
+juegue perfecto (las aperturas que pierden deben ser 2, 4, 10, 18, 24 y 26) y pone
+a los bots a jugar torneos entre ellos. Tarda unos 15 segundos y debe terminar con `TODO BIEN`.
+
+Linux:
+```bash
+g++ -std=c++17 -O2 -Wall pruebas/probar_ia.cpp src/ia.cpp src/tablero.cpp -o probar_ia && ./probar_ia
+```
+Windows (cmd, con el g++ de Dev-C++ en el PATH):
+```bat
+g++ -std=c++17 -O2 -Wall pruebas\probar_ia.cpp src\ia.cpp src\tablero.cpp -o probar_ia.exe && probar_ia.exe
+```

@@ -16,6 +16,8 @@ screenshot*.png
 # Programas de prueba compilados
 probar_motor
 probar_motor.exe
+probar_ia
+probar_ia.exe
 
 # Archivos temporales de la extension Code Runner de VS Code
 tempCodeRunnerFile*
