@@ -1,66 +1,46 @@
 ﻿// =====================================================================
-//  Gato 3D - Fase 1: prueba del entorno
-//  Abre una ventana de 1280x720 con el tablero 3D girando
-//  (26 cubitos: 27 posiciones menos la casilla 14) y muestra en
-//  pantalla si raylib, el compilador, el audio y la escritura de
-//  archivos funcionan. Este archivo se reemplaza en la Fase 3.
+//  Gato 3D - PROGRAMA PRINCIPAL (main.cpp)
+//
+//  Fase 3: el cubo 3D ya se puede jugar entre dos personas.
+//  Une las piezas:
+//    tablero.h  -> las reglas (motor)
+//    dibujo3d.h -> el cubo, la cámara y el clic
+//  En la Fase 4 aquí entran el menú, el modo contra la máquina
+//  (ia.h) y la moneda para ver quién abre.
+//
+//  Teclas: R = reiniciar,  N = mostrar números de casilla,
+//          F12 = captura de pantalla,  ESC = salir
 // =====================================================================
-
 #include "raylib.h"
-#include "rlgl.h"      // rlPushMatrix / rlRotatef: para girar todo el tablero
-#include <cstdio>      // std::remove
+#include "tablero.h"
+#include "dibujo3d.h"
 #include <string>
 
-// ---------------------------------------------------------------------
-// Constantes (las únicas "globales" permitidas)
-// ---------------------------------------------------------------------
-const int   ANCHO_VENTANA      = 1280;
-const int   ALTO_VENTANA       = 720;
-const float VELOCIDAD_GIRO     = 30.0f;  // grados por segundo
-const float SEPARACION         = 1.3f;   // distancia entre casillas de un piso
-const float ALTURA_ENTRE_PISOS = 1.8f;   // distancia vertical entre pisos
-const float TAMANIO_CASILLA    = 0.8f;
-const int   TOTAL_CASILLAS     = 27;
-const int   CASILLA_BLOQUEADA  = 13;     // la casilla 14 del profe (índice 13)
+const int ANCHO_VENTANA = 1280;
+const int ALTO_VENTANA  = 720;
 
-// Resultado de las pruebas que se muestran en pantalla
-struct Diagnostico {
-    bool        audioListo;
-    bool        escrituraOk;
-    std::string compilador;
-    std::string sistema;
+// Estado de una partida
+struct Partida {
+    Tablero   tablero;
+    Ficha     turno;           // a quién le toca
+    Resultado resultado;       // EN_JUEGO, GANA_X, GANA_O o EMPATE
+    int       lineaGanadora;   // 0-23 o SIN_LINEA
 };
 
-// ---------------------------------------------------------------------
-// Información del entorno
-// ---------------------------------------------------------------------
-std::string NombreCompilador() {
-#if defined(__clang__)
-    return std::string("clang ") + __clang_version__;
-#elif defined(__GNUC__)
-    return std::string("g++ ") + __VERSION__;
-#else
-    return "desconocido";
-#endif
+void NuevaPartida(Partida& partida) {
+    ReiniciarTablero(partida.tablero);
+    partida.turno = FICHA_X;
+    partida.resultado = EN_JUEGO;
+    partida.lineaGanadora = SIN_LINEA;
 }
 
-std::string NombreSistema() {
-#if defined(_WIN32)
-    return "Windows";
-#elif defined(__linux__)
-    return "Linux";
-#else
-    return "otro";
-#endif
-}
-
-// Prueba que se puede escribir un archivo junto al ejecutable
-// (ahí se guardará perfiles.txt en la Fase 6). Borra el archivo al terminar.
-bool ProbarEscritura() {
-    std::string ruta = std::string(GetApplicationDirectory()) + "prueba_escritura.txt";
-    bool ok = SaveFileText(ruta.c_str(), "ok");
-    if (ok) std::remove(ruta.c_str());
-    return ok;
+// Intenta tirar en la casilla. Si se pudo, revisa si alguien ganó y
+// pasa el turno.
+void JugarCasilla(Partida& partida, int casilla) {
+    if (partida.resultado != EN_JUEGO) return;
+    if (!Tirar(partida.tablero, casilla, partida.turno)) return;
+    partida.resultado = EstadoDelJuego(partida.tablero, partida.lineaGanadora);
+    if (partida.resultado == EN_JUEGO) partida.turno = FichaContraria(partida.turno);
 }
 
 // ---------------------------------------------------------------------
@@ -69,7 +49,7 @@ bool ProbarEscritura() {
 // Si la pantalla es chica (por ejemplo laptops de 1366x768), achica la
 // ventana para que quepa con la barra de título y la de tareas.
 void AjustarVentanaAPantalla() {
-    int monitor     = GetCurrentMonitor();
+    int monitor      = GetCurrentMonitor();
     int anchoMonitor = GetMonitorWidth(monitor);
     int altoMonitor  = GetMonitorHeight(monitor);
     int ancho = ANCHO_VENTANA;
@@ -86,115 +66,79 @@ void AjustarVentanaAPantalla() {
     }
 }
 
-Camera3D CrearCamara() {
-    Camera3D camara = { 0 };
-    camara.position   = Vector3{ 8.5f, 6.5f, 8.5f };
-    camara.target     = Vector3{ 0.0f, 0.0f, 0.0f };
-    camara.up         = Vector3{ 0.0f, 1.0f, 0.0f };
-    camara.fovy       = 45.0f;
-    camara.projection = CAMERA_PERSPECTIVE;
-    return camara;
-}
-
 // ---------------------------------------------------------------------
-// Dibujo del tablero
+// Textos en pantalla
 // ---------------------------------------------------------------------
-// Convierte un índice 0-26 en su posición 3D.
-// piso = índice / 9, fila = (índice % 9) / 3, columna = índice % 3
-Vector3 PosicionCasilla(int indice) {
-    int piso    = indice / 9;
-    int fila    = (indice % 9) / 3;
-    int columna = indice % 3;
-    Vector3 posicion;
-    posicion.x = (columna - 1) * SEPARACION;
-    posicion.y = (1 - piso) * ALTURA_ENTRE_PISOS;  // el piso 1 queda arriba
-    posicion.z = (fila - 1) * SEPARACION;
-    return posicion;
+const char* NombreFicha(Ficha ficha) {
+    return (ficha == FICHA_X) ? "X" : "O";
 }
 
-// Mismos colores que el dibujo del profe: piso 1 amarillo, 2 verde, 3 azul
-Color ColorDelPiso(int piso) {
-    if (piso == 0) return Color{ 240, 220, 60, 255 };
-    if (piso == 1) return Color{ 120, 200, 110, 255 };
-    return Color{ 110, 150, 230, 255 };
+void DibujarTextoCentrado(const std::string& texto, int y, int tamanio, Color color) {
+    int ancho = MeasureText(texto.c_str(), tamanio);
+    DrawText(texto.c_str(), (GetScreenWidth() - ancho) / 2, y, tamanio, color);
 }
 
-void DibujarTablero(float angulo) {
-    rlPushMatrix();
-    rlRotatef(angulo, 0.0f, 1.0f, 0.0f);   // gira todo alrededor del eje vertical
+void DibujarInformacion(const Partida& partida) {
+    DrawText("GATO 3D", 20, 16, 32, RAYWHITE);
 
-    for (int i = 0; i < TOTAL_CASILLAS; i++) {
-        Vector3 posicion = PosicionCasilla(i);
-        if (i == CASILLA_BLOQUEADA) {
-            // La 14 se ve solo como contorno: no existe en el juego
-            DrawCubeWires(posicion, TAMANIO_CASILLA, TAMANIO_CASILLA, TAMANIO_CASILLA, GRAY);
-            continue;
+    if (partida.resultado == EN_JUEGO) {
+        std::string texto = std::string("Turno de: ") + NombreFicha(partida.turno);
+        DrawText(texto.c_str(), 20, 58, 26, ColorDeFicha(partida.turno));
+        std::string tiradas = "Tiradas: " + std::to_string(partida.tablero.tiradas) + " / 26";
+        DrawText(tiradas.c_str(), 20, 92, 20, LIGHTGRAY);
+    } else {
+        std::string mensaje = "EMPATE";
+        Color color = LIGHTGRAY;
+        if (partida.resultado == GANA_X) { mensaje = "GANA X"; color = ColorDeFicha(FICHA_X); }
+        if (partida.resultado == GANA_O) { mensaje = "GANA O"; color = ColorDeFicha(FICHA_O); }
+        DibujarTextoCentrado(mensaje, 30, 56, color);
+        if (partida.lineaGanadora != SIN_LINEA) {
+            const int* l = LINEAS[partida.lineaGanadora];
+            std::string linea = "Linea " + std::to_string(l[0]) + " - " +
+                                std::to_string(l[1]) + " - " + std::to_string(l[2]);
+            DibujarTextoCentrado(linea, 92, 24, RAYWHITE);
         }
-        DrawCube(posicion, TAMANIO_CASILLA, TAMANIO_CASILLA, TAMANIO_CASILLA, ColorDelPiso(i / 9));
-        DrawCubeWires(posicion, TAMANIO_CASILLA, TAMANIO_CASILLA, TAMANIO_CASILLA, DARKGRAY);
+        DibujarTextoCentrado("Presiona R para jugar otra vez", 124, 22, LIGHTGRAY);
     }
 
-    rlPopMatrix();
-}
-
-// ---------------------------------------------------------------------
-// Texto de diagnóstico (fuente por defecto: solo texto sin acentos)
-// ---------------------------------------------------------------------
-void DibujarLinea(const char* texto, int renglon, Color color) {
-    DrawText(texto, 20, 20 + renglon * 28, 20, color);
-}
-
-void DibujarDiagnostico(const Diagnostico& diag) {
-    Color verde = Color{ 120, 230, 120, 255 };
-    Color rojo  = Color{ 240, 110, 110, 255 };
-
-    DibujarLinea("Gato 3D - Prueba de entorno (Fase 1)", 0, RAYWHITE);
-    DibujarLinea(TextFormat("raylib %s", RAYLIB_VERSION), 1, LIGHTGRAY);
-    DibujarLinea(TextFormat("Compilador: %s", diag.compilador.c_str()), 2, LIGHTGRAY);
-    DibujarLinea(TextFormat("Sistema: %s", diag.sistema.c_str()), 3, LIGHTGRAY);
-    DibujarLinea(TextFormat("Ventana: %d x %d", GetScreenWidth(), GetScreenHeight()), 4, LIGHTGRAY);
-    DibujarLinea(diag.audioListo  ? "Audio: OK" : "Audio: NO DISPONIBLE", 5, diag.audioListo ? verde : rojo);
-    DibujarLinea(diag.escrituraOk ? "Guardar archivos junto al programa: OK"
-                                  : "Guardar archivos junto al programa: FALLA", 6,
-                 diag.escrituraOk ? verde : rojo);
-
-    DrawText("F12 = captura de pantalla    ESC = salir", 20, GetScreenHeight() - 34, 20, GRAY);
-    DrawFPS(GetScreenWidth() - 100, 20);
+    const char* ayuda = "Clic = tirar   Arrastrar = girar   Rueda = zoom   N = numeros   R = reiniciar   ESC = salir";
+    DrawText(ayuda, 20, GetScreenHeight() - 30, 18, GRAY);
 }
 
 // ---------------------------------------------------------------------
 // Programa principal
 // ---------------------------------------------------------------------
 int main() {
-    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT);
-    InitWindow(ANCHO_VENTANA, ALTO_VENTANA, "Gato 3D - Prueba de entorno");
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);
+    InitWindow(ANCHO_VENTANA, ALTO_VENTANA, "Gato 3D");
     AjustarVentanaAPantalla();
-    InitAudioDevice();
+    SetExitKey(KEY_ESCAPE);
     SetTargetFPS(60);
 
-    Diagnostico diag;
-    diag.audioListo  = IsAudioDeviceReady();
-    diag.escrituraOk = ProbarEscritura();
-    diag.compilador  = NombreCompilador();
-    diag.sistema     = NombreSistema();
-
-    Camera3D camara = CrearCamara();
-    float angulo = 0.0f;
-    Color fondo = Color{ 18, 28, 54, 255 };   // azul marino del boceto
+    Vista3D vista = CrearVista();
+    Partida partida;
+    NuevaPartida(partida);
+    bool mostrarNumeros = false;
 
     while (!WindowShouldClose()) {
-        angulo += VELOCIDAD_GIRO * GetFrameTime();
+        // 1. Leer lo que hizo el jugador
+        ActualizarVista(vista);
+        int casilla = SIN_LINEA;   // -1 = ninguna
+        if (partida.resultado == EN_JUEGO) casilla = CasillaBajoMouse(vista, partida.tablero);
 
+        if (HuboClic(vista) && casilla >= 0) JugarCasilla(partida, casilla);
+        if (IsKeyPressed(KEY_R)) NuevaPartida(partida);
+        if (IsKeyPressed(KEY_N)) mostrarNumeros = !mostrarNumeros;
+
+        // 2. Dibujar
         BeginDrawing();
-        ClearBackground(fondo);
-        BeginMode3D(camara);
-        DibujarTablero(angulo);
-        EndMode3D();
-        DibujarDiagnostico(diag);
+        DibujarEscena3D(vista, partida.tablero, casilla, partida.turno, partida.lineaGanadora);
+        if (mostrarNumeros) DibujarNumerosCasillas(vista);
+        DibujarInformacion(partida);
         EndDrawing();
     }
 
-    CloseAudioDevice();
+    LiberarVista(vista);
     CloseWindow();
     return 0;
 }
