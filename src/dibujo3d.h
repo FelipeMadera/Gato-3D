@@ -1,10 +1,10 @@
 ﻿// =====================================================================
 //  Gato 3D - DIBUJO 3D (dibujo3d.h)
 //
-//  Todo lo que se ve del cubo: la cámara que gira alrededor, los 26
-//  cubitos (como un cubo de Rubik de 3 capas), las fichas en 3D, la
-//  línea ganadora y el clic con el mouse. No decide reglas: le
-//  pregunta al motor (tablero.h).
+//  Todo lo que se ve del cubo: la cámara que gira alrededor, la rejilla
+//  de líneas que divide los 27 espacios (como un cubo de Rubik hecho
+//  solo de aristas), las fichas en 3D, la línea ganadora y el clic con
+//  el mouse. No decide reglas: le pregunta al motor (tablero.h).
 //
 //  Controles:
 //    - Arrastrar con el botón izquierdo (o derecho) = girar el cubo
@@ -37,8 +37,9 @@ struct Vista3D {
     int altoLienzo;
 
     Shader iluminacion;       // luz para que las figuras se vean en 3D
-    Model  cubo;              // cubo 1x1x1: cubitos, calcomanías y barras de la X
-    Model  aro;               // dona: la ficha O
+    Model  cubo;              // cubo 1x1x1: el espacio resaltado bajo el mouse
+    Model  esfera;            // esfera de radio 1: la ficha O y las puntas de la X
+    Model  cilindro;          // cilindro de radio 1 y alto 1: las barras de la X
 };
 
 // Crea la cámara y lo que se dibuja. Llamar después de InitWindow.
