@@ -55,25 +55,25 @@ g++ src/*.cpp -o gato3d -O2 -std=c++17 -Wall -I raylib/include -L raylib/linux/l
 ## B. Windows + Dev-C++ 6.3
 
 ### B1. Armar raylib (una sola vez, solo una persona)
-1. Descarga el **código fuente** de raylib 6.0: en `https://github.com/raysan5/raylib/releases/tag/6.0` baja **Source code (zip)**.
-2. Descomprímelo dentro de `gato3d\terceros\` y renombra la carpeta a `raylib-6.0`, de modo que exista `gato3d\terceros\raylib-6.0\src\raylib.h`.
-3. Doble clic a `armar_raylib_windows.bat` (o córrelo desde cmd). Tarda 1 o 2 minutos.
-4. Sube al repositorio el archivo nuevo `raylib\windows\lib\libraylib.a` (y los `.h` de `raylib\include` si cambiaron).
+1. Doble clic a `armar_raylib_windows.bat`. Descarga raylib 6.0 solo (necesita internet), la compila (1 o 2 minutos) y al final dice **LISTO**.
+   - Si no puede descargar, el mismo script explica cómo hacerlo a mano.
+2. Sube al repositorio el archivo nuevo `raylib\windows\lib\libraylib.a`.
 
-### B2. Crear el proyecto de Dev-C++ (una sola vez; después solo se abre `Gato3D.dev`)
-1. **Archivo → Nuevo → Proyecto…** → pestaña *Basic* → **Empty Project** → marca **Proyecto C++** → nombre `Gato3D` → Aceptar. Guarda `Gato3D.dev` **en la carpeta `gato3d`** (junto a `compilar.bat`).
-2. **Proyecto → Añadir al proyecto…** → elige `src\main.cpp` (y después todos los `.cpp` de `src`).
-3. **Proyecto → Opciones del proyecto** (Ctrl+H):
-   - **General → Tipo:** `Win32 GUI` (evita la ventana negra de consola).
-   - **Compilador → Conjunto de compiladores:** `TDM-GCC 9.2.0 64-bit Release`.
-   - **Parámetros → Compilador C++:** `-std=c++17 -O2`
-   - **Parámetros → Enlazador (Linker):** `-lraylib -lopengl32 -lgdi32 -lwinmm -static`
-   - **Directorios → Directorios de inclusión:** *escribe* `raylib\include` y pulsa Añadir.
-   - **Directorios → Directorios de bibliotecas:** *escribe* `raylib\windows\lib` y pulsa Añadir.
-     (Escríbelas a mano, sin el botón de buscar, para que queden como rutas relativas y funcionen en cualquier PC.)
-   - **Construir / Salida:** nombre del ejecutable `Gato3D.exe`.
-4. **Ejecutar → Compilar y ejecutar** (F11).
-5. **Archivo → Guardar todo** y sube `Gato3D.dev` al repositorio.
+### B2. Abrir el proyecto en Dev-C++
+El proyecto ya viene hecho: **`Gato3D.dev`** (en la carpeta principal, junto a `compilar.bat`).
+1. Doble clic a `Gato3D.dev` (o en Dev-C++: **Archivo → Abrir** → `Gato3D.dev`).
+2. **Ejecutar → Compilar y ejecutar** (F11).
+
+Lo que ya trae configurado (por si hay que revisarlo en **Proyecto → Opciones del proyecto**, Ctrl+H):
+- **General → Tipo:** `Win32 GUI` (sin ventana negra de consola).
+- **Compilador → Conjunto de compiladores:** `TDM-GCC 9.2.0 64-bit Release`.
+- **Parámetros → Compilador C++:** `-std=c++17 -O2 -Wall`
+- **Parámetros → Enlazador:** `-lraylib -lopengl32 -lgdi32 -lwinmm -static`
+- **Directorios:** inclusión `raylib\include` y bibliotecas `raylib\windows\lib` (rutas relativas).
+- **Construir / Salida:** `Gato3D.exe`.
+
+**Regla del equipo:** cada vez que se agrega un `.cpp` nuevo en `src`, también se agrega a `Gato3D.dev`
+(Claude lo hace al subir código). Así Dev-C++, VS Code y Linux compilan exactamente los mismos archivos.
 
 ## C. Windows + VS Code
 
