@@ -19,6 +19,10 @@
 const int ANCHO_VENTANA = 1280;
 const int ALTO_VENTANA  = 720;
 
+// Colores de los textos (el fondo es blanco)
+const Color TEXTO_FUERTE = { 25, 25, 30, 255 };
+const Color TEXTO_SUAVE  = { 95, 95, 105, 255 };
+
 // Estado de una partida
 struct Partida {
     Tablero   tablero;
@@ -79,16 +83,16 @@ void DibujarTextoCentrado(const std::string& texto, int y, int tamanio, Color co
 }
 
 void DibujarInformacion(const Partida& partida) {
-    DrawText("GATO 3D", 20, 16, 32, RAYWHITE);
+    DrawText("GATO 3D", 20, 16, 32, TEXTO_FUERTE);
 
     if (partida.resultado == EN_JUEGO) {
         std::string texto = std::string("Turno de: ") + NombreFicha(partida.turno);
         DrawText(texto.c_str(), 20, 58, 26, ColorDeFicha(partida.turno));
         std::string tiradas = "Tiradas: " + std::to_string(partida.tablero.tiradas) + " / 26";
-        DrawText(tiradas.c_str(), 20, 92, 20, LIGHTGRAY);
+        DrawText(tiradas.c_str(), 20, 92, 20, TEXTO_SUAVE);
     } else {
         std::string mensaje = "EMPATE";
-        Color color = LIGHTGRAY;
+        Color color = TEXTO_SUAVE;
         if (partida.resultado == GANA_X) { mensaje = "GANA X"; color = ColorDeFicha(FICHA_X); }
         if (partida.resultado == GANA_O) { mensaje = "GANA O"; color = ColorDeFicha(FICHA_O); }
         DibujarTextoCentrado(mensaje, 30, 56, color);
@@ -96,13 +100,13 @@ void DibujarInformacion(const Partida& partida) {
             const int* l = LINEAS[partida.lineaGanadora];
             std::string linea = "Linea " + std::to_string(l[0]) + " - " +
                                 std::to_string(l[1]) + " - " + std::to_string(l[2]);
-            DibujarTextoCentrado(linea, 92, 24, RAYWHITE);
+            DibujarTextoCentrado(linea, 92, 24, TEXTO_FUERTE);
         }
-        DibujarTextoCentrado("Presiona R para jugar otra vez", 124, 22, LIGHTGRAY);
+        DibujarTextoCentrado("Presiona R para jugar otra vez", 124, 22, TEXTO_SUAVE);
     }
 
     const char* ayuda = "Clic = tirar   Arrastrar = girar   Rueda = zoom   N = numeros   R = reiniciar   ESC = salir";
-    DrawText(ayuda, 20, GetScreenHeight() - 30, 18, GRAY);
+    DrawText(ayuda, 20, GetScreenHeight() - 30, 18, TEXTO_SUAVE);
 }
 
 // ---------------------------------------------------------------------

@@ -1,13 +1,14 @@
 ﻿// =====================================================================
 //  Gato 3D - DIBUJO 3D (dibujo3d.cpp)
 //
-//  El tablero se ve como un cubo de Rubik: 26 cubitos sólidos con
-//  "calcomanías" del color de su piso. La pieza del centro, que en un
-//  cubo de Rubik no se ve, es justo la casilla 14 (cancelada).
-//  Cuando alguien tira, su cubito se cambia por la ficha en 3D:
-//    X = dos barras cruzadas (roja)      O = una dona (azul)
-//  Las fichas giran para mirar siempre hacia la cámara, así se leen
-//  desde cualquier lado.
+//  El tablero es el "#" del gato pero en 3D: solo las 12 líneas negras
+//  de adentro, que atraviesan el cubo y separan los 27 espacios (sin
+//  bordes por fuera). El espacio del centro es la casilla 14
+//  (cancelada) y se marca con una pequeña cruz roja.
+//  Fichas en 3D, con luz y sombra:
+//    X = dos barras redondeadas cruzadas (roja)    O = una esfera (azul)
+//  La X gira para mirar siempre hacia la cámara, así se lee desde
+//  cualquier lado.
 // =====================================================================
 #include "dibujo3d.h"
 #include "rlgl.h"     // rlPushMatrix / rlRotatef, modo de mezcla y profundidad
@@ -17,10 +18,11 @@
 // ---------------------------------------------------------------------
 // Medidas (en "metros" del mundo 3D)
 // ---------------------------------------------------------------------
-const float SEPARACION        = 1.12f;  // de centro a centro de cubitos vecinos
-const float LADO_CUBITO       = 1.0f;   // el hueco entre cubitos es 0.12
-const float LADO_CALCOMANIA   = 0.80f;  // cuadrito de color en cada cara
-const float GROSOR_CALCOMANIA = 0.03f;
+const float LADO_ESPACIO      = 1.2f;   // cada uno de los 27 espacios es un cubo de este lado
+const float GROSOR_LINEA      = 0.045f; // radio de las líneas negras
+const float RADIO_ESFERA      = 0.36f;  // ficha O
+const float LARGO_BARRA       = 0.80f;  // ficha X: largo de cada barra
+const float RADIO_BARRA       = 0.12f;  // ficha X: grosor de cada barra
 
 // Cámara
 const float GRADOS_A_RADIANES  = 3.14159265f / 180.0f;
@@ -36,13 +38,13 @@ const float PIXELES_PARA_ARRASTRE = 6.0f; // si el mouse se mueve más, ya no es
 // bordes se ven suaves (técnica llamada "supermuestreo").
 const int ESCALA_LIENZO = 2;
 
-// Colores. Las capas van en tonos suaves y las fichas en colores
-// fuertes que no se parecen a ninguna capa, para que siempre resalten.
-const Color COLOR_FONDO     = { 18, 28, 54, 255 };     // azul marino
-const Color COLOR_PLASTICO  = { 28, 28, 34, 255 };     // cuerpo negro de cada cubito
+// Colores: líneas claras y fichas en colores fuertes para que resalten.
+const Color COLOR_FONDO     = { 255, 255, 255, 255 };  // blanco
+const Color COLOR_LINEA     = { 20, 20, 24, 255 };     // negro
+const Color COLOR_BRILLO    = { 255, 200, 0, 255 };    // amarillo: espacio bajo el mouse
 const Color COLOR_FICHA_X   = { 235, 45, 55, 255 };    // rojo
 const Color COLOR_FICHA_O   = { 30, 120, 255, 255 };   // azul
-const Color COLOR_GANADORA  = { 255, 210, 0, 255 };    // dorado
+const Color COLOR_GANADORA  = { 255, 175, 0, 255 };    // dorado
 
 // ---------------------------------------------------------------------
 // Iluminación: un "shader" es un programita que corre en la tarjeta de
@@ -84,17 +86,10 @@ Vector3 PosicionCasilla(int indice) {
     int fila    = (indice % 9) / 3;
     int columna = indice % 3;
     Vector3 posicion;
-    posicion.x = (columna - 1) * SEPARACION;
-    posicion.y = (1 - piso) * SEPARACION;
-    posicion.z = (fila - 1) * SEPARACION;
+    posicion.x = (columna - 1) * LADO_ESPACIO;
+    posicion.y = (1 - piso) * LADO_ESPACIO;
+    posicion.z = (fila - 1) * LADO_ESPACIO;
     return posicion;
-}
-
-// Color de las calcomanías de cada capa: amarillo, verde y lila
-Color ColorDelPiso(int piso) {
-    if (piso == 0) return Color{ 240, 215, 110, 255 };
-    if (piso == 1) return Color{ 135, 205, 145, 255 };
-    return Color{ 185, 160, 230, 255 };
 }
 
 Color ColorDeFicha(Ficha ficha) {
@@ -135,8 +130,8 @@ void ColocarCamara(Vista3D& vista) {
 Vista3D CrearVista() {
     Vista3D vista;
     vista.anguloHorizontal = 30.0f;
-    vista.anguloVertical   = 25.0f;
-    vista.distancia        = 9.0f;
+    vista.anguloVertical   = 24.0f;
+    vista.distancia        = 9.5f;
 
     vista.camara.target     = Vector3{ 0.0f, 0.35f, 0.0f };  // un poco arriba: el cubo baja y deja lugar al texto
     vista.camara.up         = Vector3{ 0.0f, 1.0f, 0.0f };
@@ -150,24 +145,28 @@ Vista3D CrearVista() {
 
     PrepararLienzo(vista);
 
-    // Figuras 3D: un cubo de 1x1x1 (se estira para cubitos, calcomanías
-    // y barras de la X) y una dona para la O. Las dos usan la iluminación.
+    // Figuras 3D de tamaño 1 que luego se estiran al tamaño necesario.
+    // Todas usan la iluminación.
     vista.iluminacion = LoadShaderFromMemory(SHADER_VERTICES, SHADER_COLOR);
-    vista.cubo = LoadModelFromMesh(GenMeshCube(1.0f, 1.0f, 1.0f));
-    vista.aro  = LoadModelFromMesh(GenMeshTorus(0.42f, 0.78f, 32, 20));
-    vista.cubo.materials[0].shader = vista.iluminacion;
-    vista.aro.materials[0].shader  = vista.iluminacion;
+    vista.cubo     = LoadModelFromMesh(GenMeshCube(1.0f, 1.0f, 1.0f));
+    vista.esfera   = LoadModelFromMesh(GenMeshSphere(1.0f, 32, 32));
+    vista.cilindro = LoadModelFromMesh(GenMeshCylinder(1.0f, 1.0f, 24));
+    vista.cubo.materials[0].shader     = vista.iluminacion;
+    vista.esfera.materials[0].shader   = vista.iluminacion;
+    vista.cilindro.materials[0].shader = vista.iluminacion;
     return vista;
 }
 
 void LiberarVista(Vista3D& vista) {
-    // Los dos modelos comparten el shader: se les regresa el shader normal
-    // de raylib para que no lo liberen dos veces, y se libera una sola vez.
+    // Los modelos comparten el shader: se les regresa el shader normal de
+    // raylib para que no lo liberen varias veces, y se libera una sola vez.
     Shader porDefecto = { rlGetShaderIdDefault(), rlGetShaderLocsDefault() };
-    vista.cubo.materials[0].shader = porDefecto;
-    vista.aro.materials[0].shader  = porDefecto;
+    vista.cubo.materials[0].shader     = porDefecto;
+    vista.esfera.materials[0].shader   = porDefecto;
+    vista.cilindro.materials[0].shader = porDefecto;
     UnloadModel(vista.cubo);
-    UnloadModel(vista.aro);
+    UnloadModel(vista.esfera);
+    UnloadModel(vista.cilindro);
     UnloadShader(vista.iluminacion);
     UnloadRenderTexture(vista.lienzo);
 }
@@ -238,95 +237,123 @@ bool HuboClic(const Vista3D& vista) {
 // =====================================================================
 //  ¿Qué casilla está bajo el mouse?
 // =====================================================================
-// Caja invisible del tamaño del cubito
+// Caja invisible del tamaño de un espacio
 BoundingBox CajaDeCasilla(int indice) {
     Vector3 centro = PosicionCasilla(indice);
-    float mitad = LADO_CUBITO / 2.0f;
+    float mitad = LADO_ESPACIO / 2.0f;
     BoundingBox caja;
     caja.min = Vector3{ centro.x - mitad, centro.y - mitad, centro.z - mitad };
     caja.max = Vector3{ centro.x + mitad, centro.y + mitad, centro.z + mitad };
     return caja;
 }
 
-// Primer cubito (libre u ocupado) que toca un rayo, o -1.
-// La 14 no cuenta: está escondida en el centro.
-int PrimerCubitoQueToca(Ray rayo) {
-    int masCercano = -1;
-    float distanciaMasCercana = 1e9f;
-    for (int i = 0; i < TOTAL_CASILLAS; i++) {
-        if (i == CASILLA_BLOQUEADA) continue;
-        RayCollision choque = GetRayCollisionBox(rayo, CajaDeCasilla(i));
-        if (choque.hit && choque.distance < distanciaMasCercana) {
-            distanciaMasCercana = choque.distance;
-            masCercano = i;
-        }
-    }
-    return masCercano;
-}
-
 // Se lanza un "rayo" desde la cámara, pasando por el mouse, hacia el
-// cubo. El primer cubito que toca es el señalado. Si ya tiene ficha,
-// no se puede tirar ahí (las fichas tapan lo que está detrás, igual
-// que en un cubo de verdad).
+// cubo. De los espacios LIBRES que atraviesa, se elige el más cercano.
+// (Los ocupados y la 14 se ignoran: como el cubo es transparente, se
+// puede apuntar "a través" de ellos.)
 int CasillaBajoMouse(const Vista3D& vista, const Tablero& tablero) {
     Ray rayo = GetScreenToWorldRayEx(GetMousePosition(), vista.camara,
                                      GetScreenWidth(), GetScreenHeight());
-    int casilla = PrimerCubitoQueToca(rayo);
-    if (casilla == -1 || !EsTiradaValida(tablero, casilla)) return -1;
-    return casilla;
+    int masCercana = -1;
+    float distanciaMasCercana = 1e9f;
+    for (int i = 0; i < TOTAL_CASILLAS; i++) {
+        if (!EsTiradaValida(tablero, i)) continue;
+        RayCollision choque = GetRayCollisionBox(rayo, CajaDeCasilla(i));
+        if (choque.hit && choque.distance < distanciaMasCercana) {
+            distanciaMasCercana = choque.distance;
+            masCercana = i;
+        }
+    }
+    return masCercana;
 }
 
 // =====================================================================
 //  Dibujo de las piezas
 // =====================================================================
 
-// Dibuja el modelo de cubo estirado a 'tamanio' y centrado en 'centro'
-void DibujarCaja(const Vista3D& vista, Vector3 centro, Vector3 tamanio, Color color) {
-    DrawModelEx(vista.cubo, centro, Vector3{ 0.0f, 1.0f, 0.0f }, 0.0f, tamanio, color);
+// Barra redondeada (como una cápsula) en el eje Y local, centrada en el
+// origen: un cilindro con una esfera en cada punta.
+void DibujarBarraRedondeada(const Vista3D& vista, float largo, float radio, Color color) {
+    float mitad = largo / 2.0f;
+    DrawModelEx(vista.cilindro, Vector3{ 0.0f, -mitad, 0.0f }, Vector3{ 0.0f, 1.0f, 0.0f }, 0.0f,
+                Vector3{ radio, largo, radio }, color);
+    DrawModel(vista.esfera, Vector3{ 0.0f,  mitad, 0.0f }, radio, color);
+    DrawModel(vista.esfera, Vector3{ 0.0f, -mitad, 0.0f }, radio, color);
 }
 
-// Un cubito vacío: cuerpo negro con una calcomanía de color en cada cara
-void DibujarCubito(const Vista3D& vista, int indice, Color colorCalcomania) {
-    Vector3 c = PosicionCasilla(indice);
-    float lado = LADO_CUBITO * 0.98f;
-    DibujarCaja(vista, c, Vector3{ lado, lado, lado }, COLOR_PLASTICO);
-
-    float afuera = LADO_CUBITO / 2.0f;                 // distancia del centro a cada cara
-    float l = LADO_CALCOMANIA;
-    float g = GROSOR_CALCOMANIA;
-    DibujarCaja(vista, Vector3{ c.x, c.y + afuera, c.z }, Vector3{ l, g, l }, colorCalcomania);  // arriba
-    DibujarCaja(vista, Vector3{ c.x, c.y - afuera, c.z }, Vector3{ l, g, l }, colorCalcomania);  // abajo
-    DibujarCaja(vista, Vector3{ c.x + afuera, c.y, c.z }, Vector3{ g, l, l }, colorCalcomania);  // derecha
-    DibujarCaja(vista, Vector3{ c.x - afuera, c.y, c.z }, Vector3{ g, l, l }, colorCalcomania);  // izquierda
-    DibujarCaja(vista, Vector3{ c.x, c.y, c.z + afuera }, Vector3{ l, l, g }, colorCalcomania);  // frente
-    DibujarCaja(vista, Vector3{ c.x, c.y, c.z - afuera }, Vector3{ l, l, g }, colorCalcomania);  // atrás
-}
-
-// Ficha X: dos barras gruesas cruzadas, giradas hacia la cámara
+// Ficha X: dos barras redondeadas cruzadas, giradas hacia la cámara
 void DibujarFichaX(const Vista3D& vista, Vector3 centro, Color color) {
     rlPushMatrix();
     rlTranslatef(centro.x, centro.y, centro.z);
-    rlRotatef(vista.anguloHorizontal, 0.0f, 1.0f, 0.0f);   // mirar hacia la cámara
+    rlRotatef(vista.anguloHorizontal, 0.0f, 1.0f, 0.0f);   // girar hacia la cámara...
+    rlRotatef(-vista.anguloVertical, 1.0f, 0.0f, 0.0f);    // ...y también inclinarse hacia ella
     rlRotatef(45.0f, 0.0f, 0.0f, 1.0f);
-    DibujarCaja(vista, Vector3{ 0, 0, 0 }, Vector3{ 0.95f, 0.24f, 0.24f }, color);
+    DibujarBarraRedondeada(vista, LARGO_BARRA, RADIO_BARRA, color);
     rlRotatef(90.0f, 0.0f, 0.0f, 1.0f);
-    DibujarCaja(vista, Vector3{ 0, 0, 0 }, Vector3{ 0.95f, 0.24f, 0.24f }, color);
+    DibujarBarraRedondeada(vista, LARGO_BARRA, RADIO_BARRA, color);
     rlPopMatrix();
 }
 
-// Ficha O: una dona parada, girada hacia la cámara
+// Ficha O: una esfera
 void DibujarFichaO(const Vista3D& vista, Vector3 centro, Color color) {
-    rlPushMatrix();
-    rlTranslatef(centro.x, centro.y, centro.z);
-    rlRotatef(vista.anguloHorizontal, 0.0f, 1.0f, 0.0f);   // mirar hacia la cámara
-    DrawModel(vista.aro, Vector3{ 0, 0, 0 }, 1.0f, color);
-    rlPopMatrix();
+    DrawModel(vista.esfera, centro, RADIO_ESFERA, color);
 }
 
 // Punto único para cambiar las fichas por otras figuras más adelante
 void DibujarFicha(const Vista3D& vista, Ficha ficha, Vector3 centro, Color color) {
     if (ficha == FICHA_X) DibujarFichaX(vista, centro, color);
     if (ficha == FICHA_O) DibujarFichaO(vista, centro, color);
+}
+
+// =====================================================================
+//  Dibujo de la rejilla (las líneas del cubo)
+// =====================================================================
+// Como el "#" del gato normal, pero en 3D: en cada dirección (x, y, z)
+// hay 4 líneas que atraviesan todo el cubo, en las posiciones -0.5 y
+// +0.5 (en lados de un espacio) de los otros dos ejes. En total 12
+// líneas. No se dibuja ningún borde por fuera.
+void DibujarRejilla() {
+    float largo = 1.5f * LADO_ESPACIO;               // del centro a la orilla del cubo
+    float r = GROSOR_LINEA;
+    for (int a = 0; a < 2; a++) {
+        for (int b = 0; b < 2; b++) {
+            float u = (a - 0.5f) * LADO_ESPACIO;
+            float v = (b - 0.5f) * LADO_ESPACIO;
+            DrawCylinderEx(Vector3{ -largo, u, v }, Vector3{ largo, u, v }, r, r, 8, COLOR_LINEA);  // a lo ancho (x)
+            DrawCylinderEx(Vector3{ u, -largo, v }, Vector3{ u, largo, v }, r, r, 8, COLOR_LINEA);  // a lo alto (y)
+            DrawCylinderEx(Vector3{ u, v, -largo }, Vector3{ u, v, largo }, r, r, 8, COLOR_LINEA);  // a lo fondo (z)
+        }
+    }
+}
+
+// La casilla 14 (el centro del cubo): una cruz roja en 3D, chiquita,
+// hecha con 4 barritas que van de esquina a esquina
+void DibujarCasillaBloqueada() {
+    Vector3 c = PosicionCasilla(CASILLA_BLOQUEADA);
+    float m = 0.2f;
+    float r = 0.025f;
+    Color rojo = { 220, 60, 60, 255 };
+    DrawCylinderEx(Vector3{ c.x - m, c.y - m, c.z - m }, Vector3{ c.x + m, c.y + m, c.z + m }, r, r, 6, rojo);
+    DrawCylinderEx(Vector3{ c.x - m, c.y + m, c.z - m }, Vector3{ c.x + m, c.y - m, c.z + m }, r, r, 6, rojo);
+    DrawCylinderEx(Vector3{ c.x - m, c.y - m, c.z + m }, Vector3{ c.x + m, c.y + m, c.z - m }, r, r, 6, rojo);
+    DrawCylinderEx(Vector3{ c.x - m, c.y + m, c.z + m }, Vector3{ c.x + m, c.y - m, c.z - m }, r, r, 6, rojo);
+}
+
+// El espacio bajo el mouse: un cubo amarillo transparente que "brilla"
+// (late suavemente) y adentro la ficha de quien va a tirar, en fantasma
+void DibujarEspacioResaltado(const Vista3D& vista, int indice, Ficha ficha) {
+    Color color = COLOR_BRILLO;
+    color.a = (unsigned char)(95 + 45 * sinf((float)GetTime() * 6.0f));
+    float lado = LADO_ESPACIO * 0.96f;
+    rlDrawRenderBatchActive();
+    rlDisableDepthMask();      // transparente: no tapa lo que está detrás
+    DrawModelEx(vista.cubo, PosicionCasilla(indice), Vector3{ 0.0f, 1.0f, 0.0f }, 0.0f,
+                Vector3{ lado, lado, lado }, color);
+    rlDrawRenderBatchActive();
+    rlEnableDepthMask();
+    Color fantasma = ColorDeFicha(ficha);
+    fantasma.a = 140;
+    DibujarFicha(vista, ficha, PosicionCasilla(indice), fantasma);   // vista previa de la ficha
 }
 
 // ¿La casilla forma parte de la línea ganadora?
@@ -356,25 +383,23 @@ void DibujarCubo(const Vista3D& vista, const Tablero& tablero, int casillaResalt
                  Ficha fichaVistaPrevia, int lineaGanadora) {
     float pulso = 0.5f + 0.5f * sinf((float)GetTime() * 5.0f);   // 0..1, para que "lata"
 
+    DibujarRejilla();
+    DibujarCasillaBloqueada();
+
+    // Fichas
     for (int i = 0; i < TOTAL_CASILLAS; i++) {
-        if (i == CASILLA_BLOQUEADA) continue;   // el centro escondido: la 14 no existe
-
         Ficha ficha = tablero.casillas[i];
-        if (ficha != VACIA) {
-            Color color = ColorDeFicha(ficha);
-            if (EstaEnLinea(i, lineaGanadora)) color = MezclarColores(color, COLOR_GANADORA, pulso);
-            DibujarFicha(vista, ficha, PosicionCasilla(i), color);
-            continue;
-        }
-
-        Color calcomania = ColorDelPiso(i / 9);
-        if (i == casillaResaltada && fichaVistaPrevia != VACIA) {
-            // El cubito bajo el mouse se pinta del color de quien va a tirar
-            calcomania = MezclarColores(WHITE, ColorDeFicha(fichaVistaPrevia), 0.55f + 0.25f * pulso);
-        }
-        DibujarCubito(vista, i, calcomania);
+        if (ficha == VACIA) continue;
+        Color color = ColorDeFicha(ficha);
+        if (EstaEnLinea(i, lineaGanadora)) color = MezclarColores(color, COLOR_GANADORA, pulso);
+        DibujarFicha(vista, ficha, PosicionCasilla(i), color);
     }
+
     if (lineaGanadora >= 0) DibujarLineaGanadora(lineaGanadora);
+    // Lo transparente va al final, para que se mezcle con lo que ya está dibujado
+    if (casillaResaltada >= 0 && fichaVistaPrevia != VACIA) {
+        DibujarEspacioResaltado(vista, casillaResaltada, fichaVistaPrevia);
+    }
 }
 
 void DibujarEscena3D(Vista3D& vista, const Tablero& tablero, int casillaResaltada,
@@ -400,57 +425,40 @@ void DibujarEscena3D(Vista3D& vista, const Tablero& tablero, int casillaResaltad
     EndBlendMode();
 }
 
-// ¿Se alcanza a ver este punto de la casilla desde la cámara? Se lanza
-// un rayo de la cámara al punto: el primer cubito que toca debe ser ella.
-bool PuntoVisible(const Vista3D& vista, Vector3 punto, int indice) {
-    Vector3 direccion = { punto.x - vista.camara.position.x,
-                          punto.y - vista.camara.position.y,
-                          punto.z - vista.camara.position.z };
-    float largo = sqrtf(direccion.x * direccion.x + direccion.y * direccion.y +
-                        direccion.z * direccion.z);
-    Ray rayo;
-    rayo.position  = vista.camara.position;
-    rayo.direction = Vector3{ direccion.x / largo, direccion.y / largo, direccion.z / largo };
-    return PrimerCubitoQueToca(rayo) == indice;
+// Distancia de la cámara al centro de una casilla
+float DistanciaACamara(const Vista3D& vista, int indice) {
+    Vector3 p = PosicionCasilla(indice);
+    float dx = p.x - vista.camara.position.x;
+    float dy = p.y - vista.camara.position.y;
+    float dz = p.z - vista.camara.position.z;
+    return sqrtf(dx * dx + dy * dy + dz * dz);
 }
 
-// Escribe el número (1-27) de cada casilla en la cara que mejor se ve.
-// Las casillas totalmente tapadas no se rotulan.
+// Escribe el número (1-27) en el centro de cada espacio. La 14 va en rojo.
+// Se dibujan primero los de atrás y al final los de adelante, para que
+// cuando dos números caen en el mismo lugar se lea el más cercano.
 void DibujarNumerosCasillas(const Vista3D& vista) {
-    const Vector3 CARAS[6] = { { 0, 1, 0 }, { 0, -1, 0 }, { 1, 0, 0 },
-                               { -1, 0, 0 }, { 0, 0, 1 }, { 0, 0, -1 } };
-    for (int i = 0; i < TOTAL_CASILLAS; i++) {
-        if (i == CASILLA_BLOQUEADA) continue;
-        Vector3 centro = PosicionCasilla(i);
-
-        // Buscar la cara visible que mira más de frente a la cámara
-        bool hayCara = false;
-        float mejorFrente = 0.0f;
-        Vector3 mejorPunto = centro;
-        for (int c = 0; c < 6; c++) {
-            Vector3 punto = { centro.x + CARAS[c].x * 0.45f,
-                              centro.y + CARAS[c].y * 0.45f,
-                              centro.z + CARAS[c].z * 0.45f };
-            Vector3 haciaCamara = { vista.camara.position.x - punto.x,
-                                    vista.camara.position.y - punto.y,
-                                    vista.camara.position.z - punto.z };
-            float frente = CARAS[c].x * haciaCamara.x + CARAS[c].y * haciaCamara.y +
-                           CARAS[c].z * haciaCamara.z;
-            if (frente <= mejorFrente) continue;              // la cara no mira a la cámara
-            if (!PuntoVisible(vista, punto, i)) continue;     // otra pieza la tapa
-            hayCara = true;
-            mejorFrente = frente;
-            mejorPunto = punto;
+    int orden[TOTAL_CASILLAS];
+    for (int i = 0; i < TOTAL_CASILLAS; i++) orden[i] = i;
+    // Ordenar de más lejos a más cerca (método de la burbuja: son solo 27)
+    for (int a = 0; a < TOTAL_CASILLAS - 1; a++) {
+        for (int b = 0; b < TOTAL_CASILLAS - 1 - a; b++) {
+            if (DistanciaACamara(vista, orden[b]) < DistanciaACamara(vista, orden[b + 1])) {
+                int temporal = orden[b];
+                orden[b] = orden[b + 1];
+                orden[b + 1] = temporal;
+            }
         }
-        if (!hayCara) continue;
-
-        Vector2 enPantalla = GetWorldToScreenEx(mejorPunto, vista.camara,
+    }
+    for (int k = 0; k < TOTAL_CASILLAS; k++) {
+        int i = orden[k];
+        Vector2 enPantalla = GetWorldToScreenEx(PosicionCasilla(i), vista.camara,
                                                 GetScreenWidth(), GetScreenHeight());
         std::string texto = std::to_string(i + 1);
         int ancho = MeasureText(texto.c_str(), 20);
         int x = (int)enPantalla.x - ancho / 2;
         int y = (int)enPantalla.y - 10;
-        DrawRectangle(x - 4, y - 2, ancho + 8, 24, Color{ 0, 0, 0, 170 });
-        DrawText(texto.c_str(), x, y, 20, WHITE);
+        DrawRectangle(x - 4, y - 2, ancho + 8, 24, Color{ 0, 0, 0, 190 });
+        DrawText(texto.c_str(), x, y, 20, (i == CASILLA_BLOQUEADA) ? RED : WHITE);
     }
 }
