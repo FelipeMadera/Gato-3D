@@ -1,9 +1,9 @@
 ﻿// =====================================================================
 //  Gato 3D - DIBUJO 3D (dibujo3d.cpp)
 //
-//  El tablero es un cubo de 3x3x3 dibujado solo con líneas (como un
-//  cubo de Rubik transparente): las líneas atraviesan todo el cubo y
-//  delimitan los 27 espacios. El espacio del centro es la casilla 14
+//  El tablero es el "#" del gato pero en 3D: solo las 12 líneas negras
+//  de adentro, que atraviesan el cubo y separan los 27 espacios (sin
+//  bordes por fuera). El espacio del centro es la casilla 14
 //  (cancelada) y se marca con una pequeña cruz roja.
 //  Fichas en 3D, con luz y sombra:
 //    X = dos barras redondeadas cruzadas (roja)    O = una esfera (azul)
@@ -19,8 +19,7 @@
 // Medidas (en "metros" del mundo 3D)
 // ---------------------------------------------------------------------
 const float LADO_ESPACIO      = 1.2f;   // cada uno de los 27 espacios es un cubo de este lado
-const float GROSOR_LINEA      = 0.018f; // radio de las líneas de adentro
-const float GROSOR_BORDE      = 0.035f; // radio de las aristas de afuera (más gruesas)
+const float GROSOR_LINEA      = 0.045f; // radio de las líneas negras
 const float RADIO_ESFERA      = 0.36f;  // ficha O
 const float LARGO_BARRA       = 0.80f;  // ficha X: largo de cada barra
 const float RADIO_BARRA       = 0.12f;  // ficha X: grosor de cada barra
@@ -40,12 +39,12 @@ const float PIXELES_PARA_ARRASTRE = 6.0f; // si el mouse se mueve más, ya no es
 const int ESCALA_LIENZO = 2;
 
 // Colores: líneas claras y fichas en colores fuertes para que resalten.
-const Color COLOR_FONDO     = { 18, 28, 54, 255 };     // azul marino
-const Color COLOR_LINEA     = { 150, 170, 210, 255 };  // líneas de adentro
-const Color COLOR_BORDE     = { 235, 240, 255, 255 };  // aristas de afuera
+const Color COLOR_FONDO     = { 255, 255, 255, 255 };  // blanco
+const Color COLOR_LINEA     = { 20, 20, 24, 255 };     // negro
+const Color COLOR_BRILLO    = { 255, 200, 0, 255 };    // amarillo: espacio bajo el mouse
 const Color COLOR_FICHA_X   = { 235, 45, 55, 255 };    // rojo
 const Color COLOR_FICHA_O   = { 30, 120, 255, 255 };   // azul
-const Color COLOR_GANADORA  = { 255, 210, 0, 255 };    // dorado
+const Color COLOR_GANADORA  = { 255, 175, 0, 255 };    // dorado
 
 // ---------------------------------------------------------------------
 // Iluminación: un "shader" es un programita que corre en la tarjeta de
@@ -309,22 +308,20 @@ void DibujarFicha(const Vista3D& vista, Ficha ficha, Vector3 centro, Color color
 // =====================================================================
 //  Dibujo de la rejilla (las líneas del cubo)
 // =====================================================================
-// En cada dirección (x, y, z) hay 4 x 4 = 16 líneas que cruzan todo el
-// cubo: en las posiciones -1.5, -0.5, 0.5 y 1.5 (por el lado de un espacio)
-// de los otros dos ejes. Las que van por la orilla son las aristas de
-// afuera y se dibujan más gruesas y claras.
+// Como el "#" del gato normal, pero en 3D: en cada dirección (x, y, z)
+// hay 4 líneas que atraviesan todo el cubo, en las posiciones -0.5 y
+// +0.5 (en lados de un espacio) de los otros dos ejes. En total 12
+// líneas. No se dibuja ningún borde por fuera.
 void DibujarRejilla() {
-    float mitad = 1.5f * LADO_ESPACIO;               // del centro a la orilla del cubo
-    for (int a = 0; a < 4; a++) {
-        for (int b = 0; b < 4; b++) {
-            float u = (a - 1.5f) * LADO_ESPACIO;
-            float v = (b - 1.5f) * LADO_ESPACIO;
-            bool esBorde = (a == 0 || a == 3) && (b == 0 || b == 3);
-            float radio = esBorde ? GROSOR_BORDE : GROSOR_LINEA;
-            Color color = esBorde ? COLOR_BORDE : COLOR_LINEA;
-            DrawCylinderEx(Vector3{ -mitad, u, v }, Vector3{ mitad, u, v }, radio, radio, 6, color);  // a lo ancho (x)
-            DrawCylinderEx(Vector3{ u, -mitad, v }, Vector3{ u, mitad, v }, radio, radio, 6, color);  // a lo alto (y)
-            DrawCylinderEx(Vector3{ u, v, -mitad }, Vector3{ u, v, mitad }, radio, radio, 6, color);  // a lo fondo (z)
+    float largo = 1.5f * LADO_ESPACIO;               // del centro a la orilla del cubo
+    float r = GROSOR_LINEA;
+    for (int a = 0; a < 2; a++) {
+        for (int b = 0; b < 2; b++) {
+            float u = (a - 0.5f) * LADO_ESPACIO;
+            float v = (b - 0.5f) * LADO_ESPACIO;
+            DrawCylinderEx(Vector3{ -largo, u, v }, Vector3{ largo, u, v }, r, r, 8, COLOR_LINEA);  // a lo ancho (x)
+            DrawCylinderEx(Vector3{ u, -largo, v }, Vector3{ u, largo, v }, r, r, 8, COLOR_LINEA);  // a lo alto (y)
+            DrawCylinderEx(Vector3{ u, v, -largo }, Vector3{ u, v, largo }, r, r, 8, COLOR_LINEA);  // a lo fondo (z)
         }
     }
 }
@@ -342,10 +339,11 @@ void DibujarCasillaBloqueada() {
     DrawCylinderEx(Vector3{ c.x - m, c.y + m, c.z + m }, Vector3{ c.x + m, c.y - m, c.z - m }, r, r, 6, rojo);
 }
 
-// El espacio bajo el mouse: un cubo transparente del color de quien tira
+// El espacio bajo el mouse: un cubo amarillo transparente que "brilla"
+// (late suavemente) y adentro la ficha de quien va a tirar, en fantasma
 void DibujarEspacioResaltado(const Vista3D& vista, int indice, Ficha ficha) {
-    Color color = ColorDeFicha(ficha);
-    color.a = 70;
+    Color color = COLOR_BRILLO;
+    color.a = (unsigned char)(95 + 45 * sinf((float)GetTime() * 6.0f));
     float lado = LADO_ESPACIO * 0.96f;
     rlDrawRenderBatchActive();
     rlDisableDepthMask();      // transparente: no tapa lo que está detrás
@@ -354,7 +352,7 @@ void DibujarEspacioResaltado(const Vista3D& vista, int indice, Ficha ficha) {
     rlDrawRenderBatchActive();
     rlEnableDepthMask();
     Color fantasma = ColorDeFicha(ficha);
-    fantasma.a = 120;
+    fantasma.a = 140;
     DibujarFicha(vista, ficha, PosicionCasilla(indice), fantasma);   // vista previa de la ficha
 }
 
