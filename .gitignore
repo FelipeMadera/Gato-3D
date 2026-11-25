@@ -12,3 +12,10 @@ terceros/
 # Datos locales del juego
 perfiles.txt
 screenshot*.png
+
+# Programas de prueba compilados
+probar_motor
+probar_motor.exe
+
+# Archivos temporales de la extension Code Runner de VS Code
+tempCodeRunnerFile*

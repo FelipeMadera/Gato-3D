@@ -123,3 +123,20 @@ Prueba final del .exe: copia **solo** `Gato3D.exe` a una USB y ábrelo en otra P
 | `undefined reference to ...` con nombres de raylib | La librería se armó con otro compilador | Vuelve a armarla con el compilador de esa PC |
 | Acentos raros en los comentarios | El archivo se guardó sin UTF-8 | En VS Code: "Volver a abrir con codificación" → UTF-8 |
 | Windows dice "Windows protegió su PC" | SmartScreen con .exe nuevos | "Más información" → "Ejecutar de todas formas" |
+
+---
+
+## Pruebas del motor (sin raylib)
+
+`pruebas/probar_motor.cpp` revisa solo que las reglas estén bien: que las 24 líneas
+ganen, que las que no son del profe no ganen, que la 14 esté bloqueada y que el
+empate salga con 26 casillas llenas. Debe terminar con `TODO BIEN`.
+
+Linux:
+```bash
+g++ -std=c++17 -Wall pruebas/probar_motor.cpp src/tablero.cpp -o probar_motor && ./probar_motor
+```
+Windows (cmd, con el g++ de Dev-C++ en el PATH):
+```bat
+g++ -std=c++17 -Wall pruebas\probar_motor.cpp src\tablero.cpp -o probar_motor.exe && probar_motor.exe
+```
