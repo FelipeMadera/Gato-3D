@@ -1,9 +1,10 @@
 ﻿// =====================================================================
 //  Gato 3D - DIBUJO 3D (dibujo3d.h)
 //
-//  Todo lo que se ve del cubo: la cámara que gira alrededor, las 26
-//  casillas en 3 pisos, las fichas, la línea ganadora y el clic con
-//  el mouse. No decide reglas: le pregunta al motor (tablero.h).
+//  Todo lo que se ve del cubo: la cámara que gira alrededor, los 26
+//  cubitos (como un cubo de Rubik de 3 capas), las fichas en 3D, la
+//  línea ganadora y el clic con el mouse. No decide reglas: le
+//  pregunta al motor (tablero.h).
 //
 //  Controles:
 //    - Arrastrar con el botón izquierdo (o derecho) = girar el cubo
@@ -35,7 +36,9 @@ struct Vista3D {
     int anchoLienzo;
     int altoLienzo;
 
-    Model aro;                // figura de la ficha O (una dona)
+    Shader iluminacion;       // luz para que las figuras se vean en 3D
+    Model  cubo;              // cubo 1x1x1: cubitos, calcomanías y barras de la X
+    Model  aro;               // dona: la ficha O
 };
 
 // Crea la cámara y lo que se dibuja. Llamar después de InitWindow.
@@ -58,7 +61,7 @@ Vector3 PosicionCasilla(int indice);
 
 // Dibuja el cubo completo. Llamar entre BeginDrawing y EndDrawing.
 //   casillaResaltada: la que está bajo el mouse (-1 = ninguna)
-//   fichaVistaPrevia: ficha que se muestra "fantasma" en esa casilla
+//   fichaVistaPrevia: de qué color se pinta esa casilla (quién va a tirar)
 //   lineaGanadora:    0-23 para marcarla, SIN_LINEA si no hay
 void DibujarEscena3D(Vista3D& vista, const Tablero& tablero, int casillaResaltada,
                      Ficha fichaVistaPrevia, int lineaGanadora);
