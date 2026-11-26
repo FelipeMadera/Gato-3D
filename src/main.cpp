@@ -19,9 +19,10 @@
 const int ANCHO_VENTANA = 1280;
 const int ALTO_VENTANA  = 720;
 
-// Colores de los textos (el fondo es blanco)
-const Color TEXTO_FUERTE = { 25, 25, 30, 255 };
-const Color TEXTO_SUAVE  = { 95, 95, 105, 255 };
+// Colores de los textos (el fondo es crema, como la madera)
+const Color TEXTO_FUERTE = { 70, 40, 20, 255 };
+const Color TEXTO_SUAVE  = { 130, 95, 65, 255 };
+const Color TEXTO_GANADOR = { 190, 120, 0, 255 };
 
 // Estado de una partida
 struct Partida {
@@ -74,7 +75,7 @@ void AjustarVentanaAPantalla() {
 // Textos en pantalla
 // ---------------------------------------------------------------------
 const char* NombreFicha(Ficha ficha) {
-    return (ficha == FICHA_X) ? "X" : "O";
+    return (ficha == FICHA_X) ? "X (negras)" : "O (blancas)";
 }
 
 void DibujarTextoCentrado(const std::string& texto, int y, int tamanio, Color color) {
@@ -87,15 +88,15 @@ void DibujarInformacion(const Partida& partida) {
 
     if (partida.resultado == EN_JUEGO) {
         std::string texto = std::string("Turno de: ") + NombreFicha(partida.turno);
-        DrawText(texto.c_str(), 20, 58, 26, ColorDeFicha(partida.turno));
+        DrawText(texto.c_str(), 20, 58, 26, TEXTO_FUERTE);
         std::string tiradas = "Tiradas: " + std::to_string(partida.tablero.tiradas) + " / 26";
         DrawText(tiradas.c_str(), 20, 92, 20, TEXTO_SUAVE);
     } else {
         std::string mensaje = "EMPATE";
         Color color = TEXTO_SUAVE;
-        if (partida.resultado == GANA_X) { mensaje = "GANA X"; color = ColorDeFicha(FICHA_X); }
-        if (partida.resultado == GANA_O) { mensaje = "GANA O"; color = ColorDeFicha(FICHA_O); }
-        DibujarTextoCentrado(mensaje, 30, 56, color);
+        if (partida.resultado == GANA_X) { mensaje = "GANAN LAS X (negras)";  color = TEXTO_GANADOR; }
+        if (partida.resultado == GANA_O) { mensaje = "GANAN LAS O (blancas)"; color = TEXTO_GANADOR; }
+        DibujarTextoCentrado(mensaje, 26, 48, color);
         if (partida.lineaGanadora != SIN_LINEA) {
             const int* l = LINEAS[partida.lineaGanadora];
             std::string linea = "Linea " + std::to_string(l[0]) + " - " +
@@ -105,7 +106,7 @@ void DibujarInformacion(const Partida& partida) {
         DibujarTextoCentrado("Presiona R para jugar otra vez", 124, 22, TEXTO_SUAVE);
     }
 
-    const char* ayuda = "Clic = tirar   Arrastrar = girar   Rueda = zoom   N = numeros   R = reiniciar   ESC = salir";
+    const char* ayuda = "Apunta a un tablero y da clic en una casilla   Arrastrar = girar   Rueda = zoom   N = numeros   R = reiniciar   ESC = salir";
     DrawText(ayuda, 20, GetScreenHeight() - 30, 18, TEXTO_SUAVE);
 }
 
