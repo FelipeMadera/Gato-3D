@@ -56,7 +56,7 @@ enum OpcionResultado {
 
 // Duraciones de las animaciones (segundos)
 const float DURACION_MONEDA  = 1.8f;
-const float DURACION_ENTRADA = 1.7f;   // título que sube + botones que aparecen
+const float DURACION_ENTRADA = 3.7f;   // título que sube + botones que aparecen
 
 // Pone el marcador en ceros
 void ReiniciarMarcador(Marcador& marcador);

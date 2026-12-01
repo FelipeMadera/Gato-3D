@@ -20,8 +20,8 @@ const Color COLOR_CANTO        = { 205, 160, 40, 255 };    // dorado
 const float PI_FLOAT = 3.14159265f;
 
 // Tiempos de la animación de entrada del menú (segundos)
-const float ENTRADA_APARECE = 0.35f;   // el título aparece al centro
-const float ENTRADA_SUBE    = 0.80f;   // el título sube a su lugar
+const float ENTRADA_APARECE = 1.0f;    // el título aparece al centro
+const float ENTRADA_SUBE    = 1.8f;    // el título sube a su lugar
 // (lo que resta hasta DURACION_ENTRADA: aparecen los botones)
 
 // Todo se dibuja pensando en una ventana de 720 de alto. Si la ventana
