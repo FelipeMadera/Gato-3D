@@ -499,8 +499,8 @@ void DibujarPanelJuego(const Letras& letras, const char* modo, const char* texto
     if (soloTurno) {
         EscribirTexto(letras.normal, textoTurno, 20.0f * s, 16.0f * s, 28.0f * s, TEXTO_FUERTE);
         // Recordatorio casi transparente para volver a ver los datos
-        Color tenue = TEXTO_SUAVE;
-        tenue.a = 110;
+        Color tenue = TEXTO_FUERTE;
+        tenue.a = 150;
         EscribirTexto(letras.normal, "D = mostrar datos", 20.0f * s, GetScreenHeight() - 28.0f * s,
                       15.0f * s, tenue);
         return;
@@ -518,7 +518,10 @@ void DibujarPanelJuego(const Letras& letras, const char* modo, const char* texto
 
     const char* ayuda = "Clic en una casilla = tirar    Arrastrar = girar    Rueda = zoom    "
                         "N = números    D = ocultar datos    ESC = menú";
-    EscribirTexto(letras.normal, ayuda, 20.0f * s, GetScreenHeight() - 32.0f * s, 18.0f * s, TEXTO_SUAVE);
+    // Franja crema detrás de la ayuda para que se lea sobre las montañas
+    DrawRectangle(0, (int)(GetScreenHeight() - 40.0f * s), GetScreenWidth(), (int)(40.0f * s),
+                  Color{ 245, 235, 215, 190 });
+    EscribirTexto(letras.normal, ayuda, 20.0f * s, GetScreenHeight() - 32.0f * s, 18.0f * s, TEXTO_FUERTE);
 }
 
 // =====================================================================

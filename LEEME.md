@@ -108,7 +108,9 @@ Dev-C++ es un programa solo de Windows; en Linux funciona a través de **Wine**.
 
 Al abrir el juego debe verse:
 - Animación de entrada: "GATO 3D" (letra de pincel) aparece al centro y sube; luego aparecen los botones. Fondo con marco chino, bambú, pandas y faroles.
-- Menú: **1) Jugador contra jugador, 2) Jugador contra máquina, 3) Salir, 4) Estadísticas** (clic o teclas 1-4). Los acentos deben verse bien.
+- Menú: **1) Jugador contra jugador, 2) Jugador contra máquina, 3) Salir, 4) Estadísticas, 5) Reglas** (clic o teclas 1-5). Los acentos deben verse bien.
+- Reglas: dos páginas (flechas o pestañas): cómo se juega y las 24 formas de ganar dibujadas.
+- En la partida: fondo con bambú, montañas, sol y faroles. **D** oculta los datos (queda solo el tablero y el turno).
 - Con 2 sale el submenú **Fácil / Medio / Difícil / Imposible**. La máquina siempre es X (negras) y tú O (blancas). En **Imposible** no hay moneda: siempre abre la máquina (plan de Luis) y siempre gana.
 - Luego gira una **moneda** que dice quién abre (Enter o clic para empezar).
 - Tres tableros de madera en escalera. Al terminar, panel arriba a la derecha con el resultado, la línea ganadora en dorado y botones **Otra vez (R)** y **Menú (M)**.
