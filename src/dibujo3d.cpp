@@ -9,6 +9,7 @@
 //  Fichas en 3D: X = dos barras redondeadas negras, O = canica blanca.
 // =====================================================================
 #include "dibujo3d.h"
+#include "decoracion.h"
 #include "rlgl.h"     // rlPushMatrix / rlTranslatef / rlScalef, mezcla y profundidad
 #include <cmath>      // sinf, cosf, fabsf, floorf
 #include <string>
@@ -199,6 +200,9 @@ Vista3D CrearVista() {
     vista.inicioClic  = Vector2{ 0.0f, 0.0f };
     vista.arrastrando = false;
     vista.clicListo   = false;
+
+    vista.decoracion = 0;
+    vista.mostrarEtiquetas = true;
 
     vista.tableroActivo = -1;
     for (int piso = 0; piso < TOTAL_PISOS; piso++) vista.adelanto[piso] = 0.0f;
@@ -501,6 +505,8 @@ void DibujarEscena3D(Vista3D& vista, const Tablero& tablero, int casillaResaltad
     //    final para que quede encima si se encima con otro.
     BeginTextureMode(vista.lienzo);
     ClearBackground(COLOR_FONDO);
+    DibujarFondoPartida(vista.decoracion, (float)vista.lienzo.texture.width,
+                        (float)vista.lienzo.texture.height);
     BeginMode3D(vista.camara);
     for (int piso = 0; piso < TOTAL_PISOS; piso++) {
         if (piso == vista.tableroActivo) continue;
@@ -525,7 +531,7 @@ void DibujarEscena3D(Vista3D& vista, const Tablero& tablero, int casillaResaltad
     DrawTexturePro(vista.lienzo.texture, origen, destino, Vector2{ 0, 0 }, 0.0f, WHITE);
     EndBlendMode();
 
-    DibujarEtiquetasPisos(vista);
+    if (vista.mostrarEtiquetas) DibujarEtiquetasPisos(vista);
 }
 
 // Escribe el número (1-27) en cada casilla. La 14 va en rojo.

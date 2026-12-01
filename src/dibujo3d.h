@@ -45,6 +45,9 @@ struct Vista3D {
     int anchoLienzo;
     int altoLienzo;
 
+    int  decoracion;          // estilo del fondo (ver decoracion.h), 0 = ninguno
+    bool mostrarEtiquetas;    // escribir "Piso 1/2/3"
+
     Shader iluminacion;       // luz para que las figuras se vean en 3D
     Model  cubo;              // cubo 1x1x1: tablas, marcos y líneas
     Model  esfera;            // esfera de radio 1: ficha O y puntas de la X

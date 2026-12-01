@@ -37,8 +37,11 @@ enum OpcionMenu {
     OPCION_PVP,           // 1) Jugador contra jugador
     OPCION_PVM,           // 2) Jugador contra máquina
     OPCION_SALIR,         // 3) Salir
-    OPCION_ESTADISTICAS   // 4) Estadísticas
+    OPCION_ESTADISTICAS,  // 4) Estadísticas
+    OPCION_REGLAS         // 5) Reglas del juego
 };
+
+const int PAGINAS_REGLAS = 2;   // 0 = cómo se juega, 1 = las 24 formas de ganar
 
 // Respuestas especiales del submenú de niveles
 const int NIVEL_NINGUNO = -1;   // todavía no escoge
@@ -73,15 +76,20 @@ int PantallaNivel(const Letras& letras);
 bool PantallaEstadisticas(const Letras& letras, const Marcador& pvp,
                           const Marcador porNivel[NIVELES_BOT]);
 
+// Reglas del juego en dos páginas. 'pagina' cambia con las flechas o
+// con las pestañas. Regresa true cuando quiere regresar al menú.
+bool PantallaReglas(const Letras& letras, int& pagina);
+
 // Moneda girando. 'resultado' es la ficha que salió (X u O) y
 // 'textoQuienAbre' lo que se escribe cuando la moneda se detiene.
 // Regresa true cuando ya terminó y el jugador da clic o Enter.
 bool PantallaMoneda(const Letras& letras, float tiempo, Ficha resultado,
                     const char* textoQuienAbre);
 
-// Panel de arriba a la izquierda durante la partida
+// Panel de arriba a la izquierda durante la partida.
+// Con 'soloTurno' (tecla D) se ocultan los datos y queda solo el turno.
 void DibujarPanelJuego(const Letras& letras, const char* modo, const char* textoTurno,
-                       int tiradas, const char* textoMarcador);
+                       int tiradas, const char* textoMarcador, bool soloTurno);
 
 // Ventana de resultado (encima del tablero). Regresa lo que escogió.
 OpcionResultado PantallaResultado(const Letras& letras, const char* mensaje,

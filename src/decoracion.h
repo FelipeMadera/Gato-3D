@@ -21,6 +21,10 @@
 // a los lados del título (solo en el menú principal).
 void DibujarFondoChino(float escala, bool conFaroles);
 
+// Decoración detrás de los tableros 3D (0 = ninguna). Se dibuja en el
+// lienzo del 3D, por eso recibe su ancho y alto.
+void DibujarFondoPartida(int estilo, float ancho, float alto);
+
 // Piezas sueltas (por si se quieren usar en otra pantalla)
 void DibujarHoja(Vector2 base, float angulo, float largo, float ancho, Color color, float escala);
 void DibujarBambu(float x, float yAbajo, float alto, float grosor, int lado, float escala);

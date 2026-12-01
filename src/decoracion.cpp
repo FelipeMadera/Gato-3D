@@ -217,6 +217,140 @@ void DibujarFondoChino(float escala, bool conFaroles) {
         DibujarFarol(centro + 300 * escala, 175 * escala, 40 * escala, escala);
     }
 
-    DibujarPanda(centro - 440 * escala, alto - 190 * escala, 55 * escala, true, escala);
+    DibujarPanda(centro - 440 * escala, alto - 190 * escala, 55 * escala, false, escala);
     DibujarPanda(centro + 440 * escala, alto - 190 * escala, 55 * escala, false, escala);
+}
+
+// =====================================================================
+//  Decoración detrás del tablero 3D (pantalla de la partida)
+//  Se dibuja en el lienzo del 3D antes de los tableros, por eso recibe
+//  el ancho y alto del lienzo en vez de usar los de la ventana.
+// =====================================================================
+const Color COLOR_MONTANA_1 = { 214, 204, 180, 255 };   // la más lejana (casi crema)
+const Color COLOR_MONTANA_2 = { 190, 184, 160, 255 };
+const Color COLOR_MONTANA_3 = { 160, 160, 135, 255 };   // la más cercana
+const Color COLOR_SOL       = { 215, 95, 70, 200 };
+const Color COLOR_RAMA      = { 80, 55, 45, 255 };
+const Color COLOR_FLOR      = { 240, 160, 175, 255 };
+const Color COLOR_FLOR_CENTRO = { 230, 190, 80, 255 };
+const Color COLOR_NUBE      = { 225, 200, 150, 255 };
+const Color COLOR_NUBE_LINEA = { 190, 150, 90, 255 };
+
+// Triángulo que se ve sin importar el orden de sus puntas
+void TrianguloDoble(Vector2 a, Vector2 b, Vector2 c, Color color) {
+    DrawTriangle(a, b, c, color);
+    DrawTriangle(a, c, b, color);
+}
+
+// Cordillera: una orilla ondulada (suma de senos) rellena hasta abajo
+void DibujarMontanas(float ancho, float alto, float base, float altura, float semilla, Color color) {
+    const int PASOS = 60;
+    float paso = ancho / PASOS;
+    for (int i = 0; i < PASOS; i++) {
+        float x1 = i * paso, x2 = (i + 1) * paso;
+        float y1 = base - altura * (0.55f + 0.30f * sinf(x1 / ancho * 7.0f + semilla) +
+                                    0.15f * sinf(x1 / ancho * 19.0f + semilla * 2.0f));
+        float y2 = base - altura * (0.55f + 0.30f * sinf(x2 / ancho * 7.0f + semilla) +
+                                    0.15f * sinf(x2 / ancho * 19.0f + semilla * 2.0f));
+        TrianguloDoble(Vector2{ x1, y1 }, Vector2{ x1, alto }, Vector2{ x2, alto }, color);
+        TrianguloDoble(Vector2{ x1, y1 }, Vector2{ x2, alto }, Vector2{ x2, y2 }, color);
+    }
+}
+
+// Pajarito lejano: una "v" curva
+void DibujarPajaro(float x, float y, float tamanio, float escala) {
+    DrawLineEx(Vector2{ x - tamanio, y - tamanio * 0.4f }, Vector2{ x, y }, 2.0f * escala, COLOR_RAMA);
+    DrawLineEx(Vector2{ x, y }, Vector2{ x + tamanio, y - tamanio * 0.5f }, 2.0f * escala, COLOR_RAMA);
+}
+
+// Flor de ciruelo: 5 pétalos alrededor de un centro amarillo
+void DibujarFlor(float x, float y, float radio) {
+    for (int i = 0; i < 5; i++) {
+        float angulo = i * 2.0f * PI_DECORACION / 5.0f - PI_DECORACION / 2.0f;
+        DrawCircle((int)(x + cosf(angulo) * radio * 0.6f), (int)(y + sinf(angulo) * radio * 0.6f),
+                   radio * 0.5f, COLOR_FLOR);
+    }
+    DrawCircle((int)x, (int)y, radio * 0.25f, COLOR_FLOR_CENTRO);
+}
+
+// Rama de ciruelo que sale de una esquina, con ramitas y flores.
+// haciaX = 1 sale de la izquierda, -1 de la derecha.
+void DibujarRamaCiruelo(float x, float y, int haciaX, int haciaY, float escala) {
+    // Puntos de la rama principal (en "pasos" relativos a la esquina)
+    const float RAMA[6][2] = { {0, 0}, {70, 40}, {150, 55}, {230, 100}, {300, 110}, {370, 150} };
+    for (int i = 0; i < 5; i++) {
+        Vector2 a = { x + haciaX * RAMA[i][0] * escala, y + haciaY * RAMA[i][1] * escala };
+        Vector2 b = { x + haciaX * RAMA[i + 1][0] * escala, y + haciaY * RAMA[i + 1][1] * escala };
+        DrawLineEx(a, b, (9.0f - i * 1.5f) * escala, COLOR_RAMA);
+        // ramita que sale de cada punto
+        Vector2 punta = { b.x + haciaX * 20 * escala, b.y - haciaY * (30 + 10 * (i % 2)) * escala };
+        DrawLineEx(b, punta, 3.0f * escala, COLOR_RAMA);
+        DibujarFlor(punta.x, punta.y, 16 * escala);
+        DibujarFlor(b.x, b.y + haciaY * 8 * escala, 13 * escala);
+    }
+}
+
+// Nube china: tres bolitas y una espiral
+void DibujarNube(float x, float y, float tamanio, float escala) {
+    DrawCircle((int)x, (int)y, tamanio, COLOR_NUBE);
+    DrawCircle((int)(x - tamanio * 1.1f), (int)(y + tamanio * 0.3f), tamanio * 0.75f, COLOR_NUBE);
+    DrawCircle((int)(x + tamanio * 1.1f), (int)(y + tamanio * 0.3f), tamanio * 0.75f, COLOR_NUBE);
+    DrawRectangle((int)(x - tamanio * 1.1f), (int)(y + tamanio * 0.3f), (int)(tamanio * 2.2f),
+                  (int)(tamanio * 0.75f), COLOR_NUBE);
+    Vector2 anterior = { x, y };
+    for (int i = 1; i <= 24; i++) {   // espiral que se abre
+        float angulo = i * 0.45f;
+        float radio = tamanio * 0.7f * i / 24.0f;
+        Vector2 punto = { x + cosf(angulo) * radio, y + sinf(angulo) * radio };
+        DrawLineEx(anterior, punto, 3.0f * escala, COLOR_NUBE_LINEA);
+        anterior = punto;
+    }
+}
+
+// Panda asomándose desde abajo (solo cabeza y patitas)
+void DibujarPandaAsomado(float x, float y, float tamanio, float escala) {
+    DibujarCaraPanda(x, y, tamanio, escala);
+    DrawEllipse((int)(x - tamanio * 0.75f), (int)(y + tamanio * 0.85f), tamanio * 0.35f, tamanio * 0.25f, COLOR_NEGRO_PANDA);
+    DrawEllipse((int)(x + tamanio * 0.75f), (int)(y + tamanio * 0.85f), tamanio * 0.35f, tamanio * 0.25f, COLOR_NEGRO_PANDA);
+}
+
+void DibujarFondoPartida(int estilo, float ancho, float alto) {
+    float e = alto / 720.0f;
+    if (estilo == 1 || estilo == 5) {   // bambú en las orillas
+        DibujarBambu(40 * e, alto + 10 * e, alto * 0.75f, 20 * e, 1, e);
+        DibujarBambu(90 * e, alto + 10 * e, alto * 0.5f, 16 * e, 1, e);
+        DibujarBambu(ancho - 40 * e, alto + 10 * e, alto * 0.75f, 20 * e, -1, e);
+        DibujarBambu(ancho - 90 * e, alto + 10 * e, alto * 0.5f, 16 * e, -1, e);
+    }
+    if (estilo == 1) DibujarPandaAsomado(ancho - 210 * e, alto - 62 * e, 50 * e, e);
+    if (estilo == 2 || estilo == 5) {   // montañas en tinta y sol
+        DrawCircle((int)(ancho * 0.78f), (int)(alto * 0.52f), 70 * e, COLOR_SOL);
+        DibujarMontanas(ancho, alto, alto, alto * 0.42f, 1.0f, COLOR_MONTANA_1);
+        DibujarMontanas(ancho, alto, alto, alto * 0.28f, 3.0f, COLOR_MONTANA_2);
+        DibujarMontanas(ancho, alto, alto, alto * 0.14f, 5.0f, COLOR_MONTANA_3);
+        DibujarPajaro(ancho * 0.66f, alto * 0.42f, 10 * e, e);
+        DibujarPajaro(ancho * 0.70f, alto * 0.38f, 8 * e, e);
+        DibujarPajaro(ancho * 0.73f, alto * 0.43f, 7 * e, e);
+    }
+    if (estilo == 3) {   // ramas de ciruelo en flor
+        DibujarRamaCiruelo(ancho, alto * 0.30f, -1, 1, e);
+        DibujarRamaCiruelo(0, alto * 0.92f, 1, -1, e);
+        for (int i = 0; i < 12; i++) {   // pétalos cayendo
+            float x = ancho * (0.15f + 0.07f * i);
+            float y = alto * (0.2f + 0.6f * sinf(i * 2.7f) * sinf(i * 2.7f));
+            DrawCircle((int)x, (int)y, 4 * e, COLOR_FLOR);
+        }
+    }
+    if (estilo == 4 || estilo == 5) {   // faroles colgando
+        float y = 0.0f;   // la cuerda va pegada arriba, entre el panel y el marcador
+        DrawLineEx(Vector2{ ancho * 0.32f, y + 8 * e }, Vector2{ ancho * 0.66f, y + 8 * e }, 3 * e, COLOR_MADERA_OSC);
+        for (int i = 0; i < 4; i++) {
+            DibujarFarol(ancho * (0.36f + 0.09f * i), y + (66 + 18 * (i % 2)) * e, 26 * e, e);
+        }
+    }
+    if (estilo == 4) {   // nubes chinas
+        DibujarNube(140 * e, alto - 120 * e, 34 * e, e);
+        DibujarNube(ancho - 160 * e, alto - 90 * e, 40 * e, e);
+        DibujarNube(ancho - 300 * e, alto * 0.45f, 26 * e, e);
+    }
 }
