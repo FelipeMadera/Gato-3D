@@ -6,17 +6,27 @@
 //  á é í ó ú ñ ü ¿ ¡ y sus mayúsculas.
 //  Si no encuentra el archivo, usa la letra normal de raylib para que
 //  el juego no truene (solo se verían mal los acentos).
+//
+//  El título "GATO 3D" usa otra letra, de pincel chino: MaShanZheng.ttf
+//  (licencia libre OFL, ver assets/OFL-MaShanZheng.txt). Esa letra no
+//  trae acentos, por eso solo se usa para el título.
 // =====================================================================
 #ifndef TEXTO_H
 #define TEXTO_H
 
 #include "raylib.h"
 
-// Carga la fuente. Llamar después de InitWindow.
-Font CargarFuente();
+// Las dos letras del juego
+struct Letras {
+    Font normal;   // DejaVuSans: todos los textos (con acentos)
+    Font titulo;   // MaShanZheng: solo "GATO 3D"
+};
 
-// Libera la fuente. Llamar antes de CloseWindow.
-void LiberarFuente(Font& fuente);
+// Carga las dos letras. Llamar después de InitWindow.
+Letras CargarLetras();
+
+// Libera las letras. Llamar antes de CloseWindow.
+void LiberarLetras(Letras& letras);
 
 // Escribe un texto con la esquina superior izquierda en (x, y)
 void EscribirTexto(const Font& fuente, const char* texto, float x, float y,

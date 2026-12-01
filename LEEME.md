@@ -16,7 +16,7 @@ El mismo código compila de cuatro formas:
 ```
 gato3d/
   src/                    código del juego (.cpp y .h)
-  assets/                 DejaVuSans.ttf (letras con acentos)
+  assets/                 DejaVuSans.ttf (letras con acentos), MaShanZheng.ttf (título de pincel, licencia OFL)
   raylib/include/         raylib.h, raymath.h, rlgl.h
   raylib/linux/lib/       libraylib.a armada en Linux
   raylib/windows/lib/     libraylib.a armada con TDM-GCC (Dev-C++)
@@ -107,13 +107,14 @@ Dev-C++ es un programa solo de Windows; en Linux funciona a través de **Wine**.
 ## Verificar que todo funciona
 
 Al abrir el juego debe verse:
-- Menú crema con **1) Jugador contra jugador, 2) Jugador contra máquina, 3) Salir** (clic o teclas 1, 2, 3) y el marcador de la sesión. Los acentos (máquina, sesión) deben verse bien.
+- Animación de entrada: "GATO 3D" (letra de pincel) aparece al centro y sube; luego aparecen los botones. Fondo con marco chino, bambú, pandas y faroles.
+- Menú: **1) Jugador contra jugador, 2) Jugador contra máquina, 3) Salir, 4) Estadísticas** (clic o teclas 1-4). Los acentos deben verse bien.
 - Con 2 sale el submenú **Fácil / Medio / Difícil / Imposible**. La máquina siempre es X (negras) y tú O (blancas). En **Imposible** no hay moneda: siempre abre la máquina (plan de Luis) y siempre gana.
 - Luego gira una **moneda** que dice quién abre (Enter o clic para empezar).
 - Tres tableros de madera en escalera. Al terminar, panel arriba a la derecha con el resultado, la línea ganadora en dorado y botones **Otra vez (R)** y **Menú (M)**.
 - Teclas en la partida: N = números de casilla, ESC = regresar al menú, F12 = captura (sirve para el Word).
 
-**Importante para el .exe:** junto a `Gato3D.exe` debe ir la carpeta `assets` (con `DejaVuSans.ttf`). Si falta, el juego abre igual pero sin acentos.
+**Importante para el .exe:** junto a `Gato3D.exe` debe ir la carpeta `assets` (con `DejaVuSans.ttf` y `MaShanZheng.ttf`). Si falta, el juego abre igual pero sin acentos ni letra de pincel.
 Prueba final: copia `Gato3D.exe` + `assets/` a una USB y ábrelo en otra PC con Windows que no tenga Dev-C++.
 
 ## Problemas comunes

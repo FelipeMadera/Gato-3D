@@ -6,8 +6,9 @@
 //    ia.h        -> el bot (Fácil, Medio, Difícil)
 //    ia_luis.h   -> el plan de Luis para el nivel Imposible
 //    dibujo3d.h  -> los tableros 3D, la cámara y el clic
-//    pantallas.h -> menú, niveles, moneda, panel y resultado
-//    texto.h     -> letras con acentos
+//    pantallas.h -> menú, niveles, estadísticas, moneda, panel y resultado
+//    decoracion.h-> bambú, pandas y faroles de las pantallas planas
+//    texto.h     -> letras con acentos y letra de pincel del título
 //
 //  El juego es una "máquina de estados": siempre está en UNA pantalla
 //  (menú, niveles, moneda o partida) y cada pantalla dice a cuál pasar.
@@ -16,6 +17,7 @@
 //         --2--> NIVELES --> MONEDA --> PARTIDA --> (menú) --> MENÚ
 //                       (en Imposible no hay moneda: abre la máquina)
 //         --3--> salir
+//         --4--> ESTADÍSTICAS --> MENÚ
 // =====================================================================
 #include "raylib.h"
 #include "tablero.h"
@@ -41,6 +43,7 @@ const float ESPERA_BOT = 0.6f;
 enum Pantalla {
     PANTALLA_MENU,
     PANTALLA_NIVEL,
+    PANTALLA_ESTADISTICAS,
     PANTALLA_MONEDA,
     PANTALLA_PARTIDA
 };
@@ -62,12 +65,13 @@ struct Juego {
     Partida  partida;
     Ficha    quienAbre;          // lo que salió en la moneda
     float    tiempoMoneda;       // segundos desde que se lanzó la moneda
+    float    tiempoEntrada;      // segundos desde que abrió el juego (animación del menú)
     float    esperaBot;          // segundos que lleva "pensando" el bot
     int      casillaBajoMouse;   // índice 0-26 o -1
     bool     mostrarNumeros;
     bool     salir;
     Marcador marcadorPvP;
-    Marcador marcadorPvM;
+    Marcador marcadorNivel[NIVELES_BOT];   // contra máquina, uno por nivel
 };
 
 // =====================================================================
@@ -79,12 +83,14 @@ void IniciarJuego(Juego& juego) {
     juego.nivel = BOT_MEDIO;
     juego.quienAbre = FICHA_X;
     juego.tiempoMoneda = 0.0f;
+    juego.tiempoEntrada = 0.0f;
     juego.esperaBot = 0.0f;
     juego.casillaBajoMouse = -1;
     juego.mostrarNumeros = false;
     juego.salir = false;
+    juego.planLuis.Reiniciar();
     ReiniciarMarcador(juego.marcadorPvP);
-    ReiniciarMarcador(juego.marcadorPvM);
+    for (int i = 0; i < NIVELES_BOT; i++) ReiniciarMarcador(juego.marcadorNivel[i]);
 }
 
 void EmpezarPartida(Juego& juego);
@@ -117,7 +123,7 @@ void EmpezarPartida(Juego& juego) {
 //  Partida
 // =====================================================================
 Marcador& MarcadorActual(Juego& juego) {
-    if (juego.contraMaquina) return juego.marcadorPvM;
+    if (juego.contraMaquina) return juego.marcadorNivel[juego.nivel];
     return juego.marcadorPvP;
 }
 
@@ -211,7 +217,7 @@ std::string TextoMarcador(const Juego& juego) {
         return "Marcador:  X " + std::to_string(m.ganadasX) + "  -  O " +
                std::to_string(m.ganadasO) + "   Empates " + std::to_string(m.empates);
     }
-    const Marcador& m = juego.marcadorPvM;
+    const Marcador& m = juego.marcadorNivel[juego.nivel];
     return "Marcador:  Tú " + std::to_string(m.ganadasO) + "  -  Máquina " +
            std::to_string(m.ganadasX) + "   Empates " + std::to_string(m.empates);
 }
@@ -234,8 +240,17 @@ std::string TextoLineaGanadora(const Juego& juego) {
 // =====================================================================
 //  Lo que se hace en cada pantalla (va entre BeginDrawing y EndDrawing)
 // =====================================================================
-void PasoMenu(Juego& juego, const Font& fuente) {
-    OpcionMenu opcion = PantallaMenu(fuente, juego.marcadorPvP, juego.marcadorPvM);
+void PasoMenu(Juego& juego, const Letras& letras) {
+    OpcionMenu opcion = PantallaMenu(letras, juego.tiempoEntrada);
+
+    // Animación de entrada: avanza sola; un clic o una tecla la salta
+    if (juego.tiempoEntrada < DURACION_ENTRADA) {
+        juego.tiempoEntrada += GetFrameTime();
+        if (IsMouseButtonReleased(MOUSE_BUTTON_LEFT) || GetKeyPressed() != 0) {
+            juego.tiempoEntrada = DURACION_ENTRADA;
+        }
+        return;
+    }
     if (IsKeyPressed(KEY_ESCAPE)) opcion = OPCION_SALIR;
 
     if (opcion == OPCION_PVP) {
@@ -246,11 +261,18 @@ void PasoMenu(Juego& juego, const Font& fuente) {
         juego.contraMaquina = true;
         juego.pantalla = PANTALLA_NIVEL;
     }
+    if (opcion == OPCION_ESTADISTICAS) juego.pantalla = PANTALLA_ESTADISTICAS;
     if (opcion == OPCION_SALIR) juego.salir = true;
 }
 
-void PasoNivel(Juego& juego, const Font& fuente) {
-    int nivel = PantallaNivel(fuente);
+void PasoEstadisticas(Juego& juego, const Letras& letras) {
+    if (PantallaEstadisticas(letras, juego.marcadorPvP, juego.marcadorNivel)) {
+        juego.pantalla = PANTALLA_MENU;
+    }
+}
+
+void PasoNivel(Juego& juego, const Letras& letras) {
+    int nivel = PantallaNivel(letras);
     if (nivel == NIVEL_VOLVER) juego.pantalla = PANTALLA_MENU;
     if (nivel >= 0) {
         juego.nivel = (NivelBot)nivel;
@@ -258,15 +280,16 @@ void PasoNivel(Juego& juego, const Font& fuente) {
     }
 }
 
-void PasoMoneda(Juego& juego, const Font& fuente) {
+void PasoMoneda(Juego& juego, const Letras& letras) {
     juego.tiempoMoneda += GetFrameTime();
     std::string texto = TextoQuienAbre(juego);
-    if (PantallaMoneda(fuente, juego.tiempoMoneda, juego.quienAbre, texto.c_str())) {
+    if (PantallaMoneda(letras, juego.tiempoMoneda, juego.quienAbre, texto.c_str())) {
         EmpezarPartida(juego);
     }
+    if (IsKeyPressed(KEY_ESCAPE)) juego.pantalla = PANTALLA_MENU;
 }
 
-void PasoPartida(Juego& juego, Vista3D& vista, const Font& fuente) {
+void PasoPartida(Juego& juego, Vista3D& vista, const Letras& letras) {
     const Partida& partida = juego.partida;
     DibujarEscena3D(vista, partida.tablero, juego.casillaBajoMouse, partida.turno,
                     partida.lineaGanadora);
@@ -277,7 +300,7 @@ void PasoPartida(Juego& juego, Vista3D& vista, const Font& fuente) {
 
     if (partida.resultado == EN_JUEGO) {
         std::string turno = TextoTurno(juego);
-        DibujarPanelJuego(fuente, modo.c_str(), turno.c_str(), partida.tablero.tiradas,
+        DibujarPanelJuego(letras, modo.c_str(), turno.c_str(), partida.tablero.tiradas,
                           marcador.c_str());
         // ESC a media partida = regresar al menú (la partida se abandona)
         if (IsKeyPressed(KEY_ESCAPE)) juego.pantalla = PANTALLA_MENU;
@@ -285,10 +308,10 @@ void PasoPartida(Juego& juego, Vista3D& vista, const Font& fuente) {
     }
 
     // Al terminar, el marcador va dentro del panel de resultado
-    DibujarPanelJuego(fuente, modo.c_str(), "Partida terminada", partida.tablero.tiradas, "");
+    DibujarPanelJuego(letras, modo.c_str(), "Partida terminada", partida.tablero.tiradas, "");
     std::string mensaje = TextoResultado(juego);
     std::string linea = TextoLineaGanadora(juego);
-    OpcionResultado opcion = PantallaResultado(fuente, mensaje.c_str(), linea.c_str(),
+    OpcionResultado opcion = PantallaResultado(letras, mensaje.c_str(), linea.c_str(),
                                                marcador.c_str());
     if (opcion == RESULTADO_OTRA_VEZ) LanzarMoneda(juego);
     if (opcion == RESULTADO_MENU) juego.pantalla = PANTALLA_MENU;
@@ -330,7 +353,7 @@ int main() {
     SetTargetFPS(60);
 
     Vista3D vista = CrearVista();
-    Font fuente = CargarFuente();
+    Letras letras = CargarLetras();
     Juego juego;
     IniciarJuego(juego);
 
@@ -340,14 +363,15 @@ int main() {
 
         // 2. Dibujar la pantalla en la que estamos
         BeginDrawing();
-        if (juego.pantalla == PANTALLA_MENU)        PasoMenu(juego, fuente);
-        else if (juego.pantalla == PANTALLA_NIVEL)  PasoNivel(juego, fuente);
-        else if (juego.pantalla == PANTALLA_MONEDA) PasoMoneda(juego, fuente);
-        else                                        PasoPartida(juego, vista, fuente);
+        if (juego.pantalla == PANTALLA_MENU)        PasoMenu(juego, letras);
+        else if (juego.pantalla == PANTALLA_NIVEL)  PasoNivel(juego, letras);
+        else if (juego.pantalla == PANTALLA_ESTADISTICAS) PasoEstadisticas(juego, letras);
+        else if (juego.pantalla == PANTALLA_MONEDA) PasoMoneda(juego, letras);
+        else                                        PasoPartida(juego, vista, letras);
         EndDrawing();
     }
 
-    LiberarFuente(fuente);
+    LiberarLetras(letras);
     LiberarVista(vista);
     CloseWindow();
     return 0;

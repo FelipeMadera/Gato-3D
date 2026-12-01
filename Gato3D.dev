@@ -28,7 +28,7 @@ Folders=
 IncludeVersionInfo=0
 SupportXPThemes=0
 CompilerSet=0
-UnitCount=13
+UnitCount=15
 
 [VersionInfo]
 Major=1
@@ -171,6 +171,26 @@ BuildCmd=
 
 [Unit13]
 FileName=src\ia_luis.h
+CompileCpp=1
+Folder=
+Compile=0
+Link=0
+Priority=1000
+OverrideBuildCmd=0
+BuildCmd=
+
+[Unit14]
+FileName=src\decoracion.cpp
+CompileCpp=1
+Folder=
+Compile=1
+Link=1
+Priority=1000
+OverrideBuildCmd=0
+BuildCmd=
+
+[Unit15]
+FileName=src\decoracion.h
 CompileCpp=1
 Folder=
 Compile=0
