@@ -341,7 +341,7 @@ void DibujarFondoPartida(int estilo, float ancho, float alto) {
             DrawCircle((int)x, (int)y, 4 * e, COLOR_FLOR);
         }
     }
-    if (estilo == 4 || estilo == 5) {   // faroles colgando
+    if (estilo == 4) {   // faroles colgando (la mezcla ya no los lleva)
         float y = 0.0f;   // la cuerda va pegada arriba, entre el panel y el marcador
         DrawLineEx(Vector2{ ancho * 0.32f, y + 8 * e }, Vector2{ ancho * 0.66f, y + 8 * e }, 3 * e, COLOR_MADERA_OSC);
         for (int i = 0; i < 4; i++) {

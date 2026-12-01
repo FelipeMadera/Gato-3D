@@ -39,7 +39,8 @@ const Ficha FICHA_BOT    = FICHA_X;
 const Ficha FICHA_PERSONA = FICHA_O;
 
 // Decoración detrás de los tableros (ver DibujarFondoPartida en decoracion.cpp):
-// 0 = ninguna, 1 = bambú y panda, 2 = montañas, 3 = ciruelo, 4 = faroles y nubes, 5 = mezcla
+// 0 = ninguna, 1 = bambú y panda, 2 = montañas, 3 = ciruelo, 4 = faroles y nubes,
+// 5 = mezcla (bambú + montañas, sin faroles)
 const int DECORACION_PARTIDA = 5;   // elegida por Pipe (1 dic)
 
 // Segundos que "piensa" el bot antes de tirar, para que se vea su jugada
