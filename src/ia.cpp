@@ -4,7 +4,7 @@
 // =====================================================================
 #include "ia.h"
 #include <cstdlib>         // std::rand
-#include <unordered_map>   // memoria del nivel Imposible
+#include <unordered_map>   // memoria del nivel Difícil
 
 // Memoria del Minimax: posición del tablero -> puntaje ya calculado
 typedef std::unordered_map<unsigned long long, int> MemoriaIA;
@@ -178,7 +178,7 @@ int JugadaMedio(const Tablero& tablero, Ficha bot) {
 }
 
 // =====================================================================
-//  Nivel IMPOSIBLE: Minimax (versión "negamax") con poda alfa-beta
+//  Nivel DIFÍCIL: Minimax (versión "negamax") con poda alfa-beta
 // =====================================================================
 // Puntajes: +1 = gana el que tira, -1 = pierde, 0 = empate.
 //
@@ -281,7 +281,7 @@ int OrdenarCandidatas(const Tablero& tablero, Ficha bot, int candidatas[]) {
     return cantidad;
 }
 
-int JugadaImposible(const Tablero& tablero, Ficha bot) {
+int JugadaDificil(const Tablero& tablero, Ficha bot) {
     Ficha rival = FichaContraria(bot);
 
     // Ganar o tapar no necesita pensar más
@@ -324,5 +324,17 @@ int JugadaImposible(const Tablero& tablero, Ficha bot) {
 int ElegirJugada(const Tablero& tablero, Ficha fichaBot, NivelBot nivel) {
     if (nivel == BOT_FACIL) return JugadaFacil(tablero, fichaBot);
     if (nivel == BOT_MEDIO) return JugadaMedio(tablero, fichaBot);
-    return JugadaImposible(tablero, fichaBot);
+    return JugadaDificil(tablero, fichaBot);
+}
+
+bool ConservaLaVictoria(const Tablero& tablero, Ficha fichaBot, int casilla) {
+    Tablero copia = tablero;
+    if (!Tirar(copia, casilla, fichaBot)) return false;
+    // Si con esa tirada se acaba la partida, solo sirve si el bot ganó
+    int linea;
+    Resultado resultado = EstadoDelJuego(copia, linea);
+    if (resultado != EN_JUEGO) return resultado == ((fichaBot == FICHA_X) ? GANA_X : GANA_O);
+    MemoriaIA memoria;
+    // Turno del rival: si para él vale -1, para el bot vale +1 (gana)
+    return Negamax(copia, FichaContraria(fichaBot), -1, 1, memoria) == -1;
 }

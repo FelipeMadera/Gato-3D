@@ -30,7 +30,7 @@ void Revisar(Marcador& marcador, bool condicion, const std::string& descripcion)
     }
 }
 
-const char* NOMBRE_NIVEL[3] = { "Facil", "Medio", "Imposible" };
+const char* NOMBRE_NIVEL[4] = { "Facil", "Medio", "Dificil", "Imposible" };
 
 // Arma un tablero a partir de un texto de 27 letras: X, O o '.' (vacía)
 // La posición 14 del texto se ignora (la casilla cancelada).
@@ -45,10 +45,10 @@ Tablero TableroDesdeTexto(const std::string& texto) {
 }
 
 // ---------------------------------------------------------------------
-// Prueba 1: el orden de casillas del Imposible es correcto
+// Prueba 1: el orden de casillas del Dificil es correcto
 // ---------------------------------------------------------------------
 void ProbarOrden(Marcador& marcador) {
-    std::printf("1) Orden de casillas del Imposible (de mas a menos lineas)...\n");
+    std::printf("1) Orden de casillas del Dificil (de mas a menos lineas)...\n");
     bool usada[TOTAL_CASILLAS] = { false };
     for (int j = 0; j < CASILLAS_JUGABLES; j++) {
         int casilla = ORDEN_CASILLAS[j];
@@ -83,8 +83,8 @@ void ProbarDecisionesBasicas(Marcador& marcador) {
     }
     // Ganar es más importante que bloquear
     Tablero ambas = TableroDesdeTexto("XX.OO...." "........." ".........");
-    Revisar(marcador, ElegirJugada(ambas, FICHA_O, BOT_IMPOSIBLE) == IndiceDeCasilla(6),
-            "Imposible prefirio bloquear en vez de ganar");
+    Revisar(marcador, ElegirJugada(ambas, FICHA_O, BOT_DIFICIL) == IndiceDeCasilla(6),
+            "Dificil prefirio bloquear en vez de ganar");
     // Nunca tira en la 14 ni en una ocupada
     for (int nivel = 0; nivel < 3; nivel++) {
         Tablero casiLleno = TableroDesdeTexto("XOXOXOOXO" "XOX.OXOXO" "XOOX.OXOX");
@@ -145,11 +145,11 @@ Ficha JugarPartida(NivelBot nivelX, NivelBot nivelO, Ficha abre, int primeraCasi
 // (debe coincidir con el análisis: pierden las aperturas 2, 4, 10, 18, 24, 26)
 // ---------------------------------------------------------------------
 void ProbarAperturas(Marcador& marcador, double& msMaximo) {
-    std::printf("4) Imposible contra Imposible para cada una de las 26 aperturas...\n");
+    std::printf("4) Dificil contra Dificil para cada una de las 26 aperturas...\n");
     std::string ganan, pierden;
     for (int numero = 1; numero <= 27; numero++) {
         if (numero == 14) continue;
-        Ficha ganador = JugarPartida(BOT_IMPOSIBLE, BOT_IMPOSIBLE, FICHA_X,
+        Ficha ganador = JugarPartida(BOT_DIFICIL, BOT_DIFICIL, FICHA_X,
                                      IndiceDeCasilla(numero), msMaximo);
         bool esperadaPerdedora = (numero == 2 || numero == 4 || numero == 10 ||
                                   numero == 18 || numero == 24 || numero == 26);
@@ -199,9 +199,9 @@ int main() {
 
     std::printf("5) Torneos (se turnan para abrir):\n");
     Torneo(marcador, BOT_MEDIO, BOT_FACIL, 200, msMaximo, false);
-    Torneo(marcador, BOT_IMPOSIBLE, BOT_FACIL, 50, msMaximo, true);
-    Torneo(marcador, BOT_IMPOSIBLE, BOT_MEDIO, 50, msMaximo, true);
-    Torneo(marcador, BOT_IMPOSIBLE, BOT_IMPOSIBLE, 20, msMaximo, true);
+    Torneo(marcador, BOT_DIFICIL, BOT_FACIL, 50, msMaximo, true);
+    Torneo(marcador, BOT_DIFICIL, BOT_MEDIO, 50, msMaximo, true);
+    Torneo(marcador, BOT_DIFICIL, BOT_DIFICIL, 20, msMaximo, true);
 
     std::printf("\nLo mas que tardo un bot en decidir una jugada: %.1f ms\n", msMaximo);
     Revisar(marcador, msMaximo < 1000.0, "un bot tardo mas de un segundo");

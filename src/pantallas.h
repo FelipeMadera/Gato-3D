@@ -58,7 +58,7 @@ void ContarResultado(Marcador& marcador, Resultado resultado);
 // Menú principal. Regresa lo que escogió (o OPCION_NINGUNA).
 OpcionMenu PantallaMenu(const Font& fuente, const Marcador& pvp, const Marcador& pvm);
 
-// Submenú de niveles. Regresa 0 = Fácil, 1 = Medio, 2 = Imposible,
+// Submenú de niveles. Regresa 0 = Fácil, 1 = Medio, 2 = Difícil, 3 = Imposible,
 // NIVEL_VOLVER o NIVEL_NINGUNO.
 int PantallaNivel(const Font& fuente);
 

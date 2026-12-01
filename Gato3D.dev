@@ -28,7 +28,7 @@ Folders=
 IncludeVersionInfo=0
 SupportXPThemes=0
 CompilerSet=0
-UnitCount=11
+UnitCount=13
 
 [VersionInfo]
 Major=1
@@ -151,6 +151,26 @@ BuildCmd=
 
 [Unit11]
 FileName=src\texto.h
+CompileCpp=1
+Folder=
+Compile=0
+Link=0
+Priority=1000
+OverrideBuildCmd=0
+BuildCmd=
+
+[Unit12]
+FileName=src\ia_luis.cpp
+CompileCpp=1
+Folder=
+Compile=1
+Link=1
+Priority=1000
+OverrideBuildCmd=0
+BuildCmd=
+
+[Unit13]
+FileName=src\ia_luis.h
 CompileCpp=1
 Folder=
 Compile=0

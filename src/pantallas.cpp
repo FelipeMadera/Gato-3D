@@ -92,8 +92,7 @@ OpcionMenu PantallaMenu(const Font& fuente, const Marcador& pvp, const Marcador&
     float s = Escala();
     ClearBackground(COLOR_FONDO_MENU);
 
-    EscribirCentrado(fuente, "GATO 3D", 90.0f * s, 96.0f * s, TEXTO_FUERTE);
-    EscribirCentrado(fuente, "Tic-tac-toe en tres pisos", 196.0f * s, 28.0f * s, TEXTO_SUAVE);
+    EscribirCentrado(fuente, "GATO 3D", 110.0f * s, 96.0f * s, TEXTO_FUERTE);
 
     OpcionMenu opcion = OPCION_NINGUNA;
     float y = 270.0f * s;
@@ -125,23 +124,27 @@ int PantallaNivel(const Font& fuente) {
     float s = Escala();
     ClearBackground(COLOR_FONDO_MENU);
 
-    EscribirCentrado(fuente, "¿Qué tan difícil?", 100.0f * s, 64.0f * s, TEXTO_FUERTE);
+    EscribirCentrado(fuente, "¿Qué tan difícil?", 50.0f * s, 64.0f * s, TEXTO_FUERTE);
     EscribirCentrado(fuente, "Tú juegas con las O (blancas) y la máquina con las X (negras)",
-                     180.0f * s, 24.0f * s, TEXTO_SUAVE);
+                     128.0f * s, 24.0f * s, TEXTO_SUAVE);
 
     int nivel = NIVEL_NINGUNO;
-    float y = 250.0f * s;
+    float y = 180.0f * s;
     if (Boton(fuente, CajaDeBoton(0, y), "1)  Fácil"))     nivel = 0;
     if (Boton(fuente, CajaDeBoton(1, y), "2)  Medio"))     nivel = 1;
-    if (Boton(fuente, CajaDeBoton(2, y), "3)  Imposible")) nivel = 2;
-    if (Boton(fuente, CajaDeBoton(3, y), "Regresar"))      nivel = NIVEL_VOLVER;
+    if (Boton(fuente, CajaDeBoton(2, y), "3)  Difícil"))   nivel = 2;
+    if (Boton(fuente, CajaDeBoton(3, y), "4)  Imposible")) nivel = 3;
+    if (Boton(fuente, CajaDeBoton(4, y), "Regresar"))      nivel = NIVEL_VOLVER;
 
     if (TeclaNumero(1)) nivel = 0;
     if (TeclaNumero(2)) nivel = 1;
     if (TeclaNumero(3)) nivel = 2;
+    if (TeclaNumero(4)) nivel = 3;
     if (IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_BACKSPACE)) nivel = NIVEL_VOLVER;
 
-    EscribirCentrado(fuente, "Teclas 1, 2 y 3   -   ESC = regresar",
+    EscribirCentrado(fuente, "En Imposible siempre abre la máquina",
+                     GetScreenHeight() - 70.0f * s, 20.0f * s, TEXTO_SUAVE);
+    EscribirCentrado(fuente, "Teclas 1 a 4   -   ESC = regresar",
                      GetScreenHeight() - 40.0f * s, 20.0f * s, TEXTO_SUAVE);
     return nivel;
 }

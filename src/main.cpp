@@ -3,7 +3,8 @@
 //
 //  Fase 4: el juego completo. Une las piezas:
 //    tablero.h   -> las reglas (motor)
-//    ia.h        -> el bot con 3 niveles
+//    ia.h        -> el bot (Fácil, Medio, Difícil)
+//    ia_luis.h   -> el plan de Luis para el nivel Imposible
 //    dibujo3d.h  -> los tableros 3D, la cámara y el clic
 //    pantallas.h -> menú, niveles, moneda, panel y resultado
 //    texto.h     -> letras con acentos
@@ -13,11 +14,13 @@
 //
 //    MENÚ --1--> MONEDA --> PARTIDA --> (otra vez) --> MONEDA
 //         --2--> NIVELES --> MONEDA --> PARTIDA --> (menú) --> MENÚ
+//                       (en Imposible no hay moneda: abre la máquina)
 //         --3--> salir
 // =====================================================================
 #include "raylib.h"
 #include "tablero.h"
 #include "ia.h"
+#include "ia_luis.h"
 #include "dibujo3d.h"
 #include "pantallas.h"
 #include "texto.h"
@@ -55,6 +58,7 @@ struct Juego {
     Pantalla pantalla;
     bool     contraMaquina;
     NivelBot nivel;
+    PlanLuis planLuis;           // plan del nivel Imposible (se reinicia cada partida)
     Partida  partida;
     Ficha    quienAbre;          // lo que salió en la moneda
     float    tiempoMoneda;       // segundos desde que se lanzó la moneda
@@ -83,14 +87,23 @@ void IniciarJuego(Juego& juego) {
     ReiniciarMarcador(juego.marcadorPvM);
 }
 
-// Lanza la moneda: 50 % X, 50 % O
+void EmpezarPartida(Juego& juego);
+
+// Lanza la moneda: 50 % X, 50 % O.
+// En el nivel Imposible no hay moneda: siempre abre la máquina.
 void LanzarMoneda(Juego& juego) {
+    if (juego.contraMaquina && juego.nivel == BOT_IMPOSIBLE) {
+        juego.quienAbre = FICHA_BOT;
+        EmpezarPartida(juego);
+        return;
+    }
     juego.quienAbre = (std::rand() % 2 == 0) ? FICHA_X : FICHA_O;
     juego.tiempoMoneda = 0.0f;
     juego.pantalla = PANTALLA_MONEDA;
 }
 
 void EmpezarPartida(Juego& juego) {
+    juego.planLuis.Reiniciar();
     ReiniciarTablero(juego.partida.tablero);
     juego.partida.turno = juego.quienAbre;
     juego.partida.resultado = EN_JUEGO;
@@ -133,7 +146,12 @@ void TurnoDelBot(Juego& juego) {
     juego.esperaBot += GetFrameTime();
     if (juego.esperaBot < ESPERA_BOT) return;
     juego.esperaBot = 0.0f;
-    int casilla = ElegirJugada(juego.partida.tablero, FICHA_BOT, juego.nivel);
+    int casilla;
+    if (juego.nivel == BOT_IMPOSIBLE) {
+        casilla = JugadaImposible(juego.partida.tablero, FICHA_BOT, juego.planLuis);
+    } else {
+        casilla = ElegirJugada(juego.partida.tablero, FICHA_BOT, juego.nivel);
+    }
     if (casilla != SIN_CASILLA) JugarCasilla(juego, casilla);
 }
 
@@ -162,6 +180,7 @@ void ActualizarPartida(Juego& juego, Vista3D& vista) {
 const char* NombreNivel(NivelBot nivel) {
     if (nivel == BOT_FACIL) return "Fácil";
     if (nivel == BOT_MEDIO) return "Medio";
+    if (nivel == BOT_DIFICIL) return "Difícil";
     return "Imposible";
 }
 

@@ -108,7 +108,7 @@ Dev-C++ es un programa solo de Windows; en Linux funciona a través de **Wine**.
 
 Al abrir el juego debe verse:
 - Menú crema con **1) Jugador contra jugador, 2) Jugador contra máquina, 3) Salir** (clic o teclas 1, 2, 3) y el marcador de la sesión. Los acentos (máquina, sesión) deben verse bien.
-- Con 2 sale el submenú **Fácil / Medio / Imposible**. La máquina siempre es X (negras) y tú O (blancas).
+- Con 2 sale el submenú **Fácil / Medio / Difícil / Imposible**. La máquina siempre es X (negras) y tú O (blancas). En **Imposible** no hay moneda: siempre abre la máquina (plan de Luis) y siempre gana.
 - Luego gira una **moneda** que dice quién abre (Enter o clic para empezar).
 - Tres tableros de madera en escalera. Al terminar, panel arriba a la derecha con el resultado, la línea ganadora en dorado y botones **Otra vez (R)** y **Menú (M)**.
 - Teclas en la partida: N = números de casilla, ESC = regresar al menú, F12 = captura (sirve para el Word).
@@ -156,4 +156,13 @@ g++ -std=c++17 -O2 -Wall pruebas/probar_ia.cpp src/ia.cpp src/tablero.cpp -o pro
 Windows (cmd, con el g++ de Dev-C++ en el PATH):
 ```bat
 g++ -std=c++17 -O2 -Wall pruebas\probar_ia.cpp src\ia.cpp src\tablero.cpp -o probar_ia.exe && probar_ia.exe
+```
+
+## Prueba del nivel Imposible (plan de Luis)
+
+Revisa todas las partidas posibles contra el Imposible y confirma que la máquina las gana todas:
+
+```
+g++ -O2 -std=c++17 pruebas/probar_luis.cpp src/tablero.cpp src/ia.cpp src/ia_luis.cpp -I src -o probar_luis
+./probar_luis
 ```
