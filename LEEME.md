@@ -16,6 +16,7 @@ El mismo código compila de cuatro formas:
 ```
 gato3d/
   src/                    código del juego (.cpp y .h)
+  assets/                 DejaVuSans.ttf (letras con acentos)
   raylib/include/         raylib.h, raymath.h, rlgl.h
   raylib/linux/lib/       libraylib.a armada en Linux
   raylib/windows/lib/     libraylib.a armada con TDM-GCC (Dev-C++)
@@ -105,14 +106,15 @@ Dev-C++ es un programa solo de Windows; en Linux funciona a través de **Wine**.
 
 ## Verificar que todo funciona
 
-Al abrir el programa de prueba debe verse:
-- Ventana de 1280×720 (más chica si la pantalla es pequeña) con fondo azul marino.
-- 26 cubitos en 3 pisos (amarillo, verde, azul) girando, y la casilla 14 solo como contorno gris.
-- Texto: `raylib 6.0`, el compilador (`g++ 9.2.0` en Dev-C++), el sistema, `Audio: OK` y `Guardar archivos junto al programa: OK`.
-- Unos 60 FPS arriba a la derecha.
-- F12 guarda una captura junto al programa (sirve para el Word). ESC cierra.
+Al abrir el juego debe verse:
+- Menú crema con **1) Jugador contra jugador, 2) Jugador contra máquina, 3) Salir** (clic o teclas 1, 2, 3) y el marcador de la sesión. Los acentos (máquina, sesión) deben verse bien.
+- Con 2 sale el submenú **Fácil / Medio / Imposible**. La máquina siempre es X (negras) y tú O (blancas).
+- Luego gira una **moneda** que dice quién abre (Enter o clic para empezar).
+- Tres tableros de madera en escalera. Al terminar, panel arriba a la derecha con el resultado, la línea ganadora en dorado y botones **Otra vez (R)** y **Menú (M)**.
+- Teclas en la partida: N = números de casilla, ESC = regresar al menú, F12 = captura (sirve para el Word).
 
-Prueba final del .exe: copia **solo** `Gato3D.exe` a una USB y ábrelo en otra PC con Windows que no tenga Dev-C++. Si abre igual, el .exe estático funciona.
+**Importante para el .exe:** junto a `Gato3D.exe` debe ir la carpeta `assets` (con `DejaVuSans.ttf`). Si falta, el juego abre igual pero sin acentos.
+Prueba final: copia `Gato3D.exe` + `assets/` a una USB y ábrelo en otra PC con Windows que no tenga Dev-C++.
 
 ## Problemas comunes
 

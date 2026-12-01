@@ -1,28 +1,46 @@
 ﻿// =====================================================================
 //  Gato 3D - PROGRAMA PRINCIPAL (main.cpp)
 //
-//  Fase 3: el cubo 3D ya se puede jugar entre dos personas.
-//  Une las piezas:
-//    tablero.h  -> las reglas (motor)
-//    dibujo3d.h -> el cubo, la cámara y el clic
-//  En la Fase 4 aquí entran el menú, el modo contra la máquina
-//  (ia.h) y la moneda para ver quién abre.
+//  Fase 4: el juego completo. Une las piezas:
+//    tablero.h   -> las reglas (motor)
+//    ia.h        -> el bot con 3 niveles
+//    dibujo3d.h  -> los tableros 3D, la cámara y el clic
+//    pantallas.h -> menú, niveles, moneda, panel y resultado
+//    texto.h     -> letras con acentos
 //
-//  Teclas: R = reiniciar,  N = mostrar números de casilla,
-//          F12 = captura de pantalla,  ESC = salir
+//  El juego es una "máquina de estados": siempre está en UNA pantalla
+//  (menú, niveles, moneda o partida) y cada pantalla dice a cuál pasar.
+//
+//    MENÚ --1--> MONEDA --> PARTIDA --> (otra vez) --> MONEDA
+//         --2--> NIVELES --> MONEDA --> PARTIDA --> (menú) --> MENÚ
+//         --3--> salir
 // =====================================================================
 #include "raylib.h"
 #include "tablero.h"
+#include "ia.h"
 #include "dibujo3d.h"
+#include "pantallas.h"
+#include "texto.h"
+#include <cstdlib>   // std::srand, std::rand
+#include <ctime>     // std::time
 #include <string>
 
 const int ANCHO_VENTANA = 1280;
 const int ALTO_VENTANA  = 720;
 
-// Colores de los textos (el fondo es crema, como la madera)
-const Color TEXTO_FUERTE = { 70, 40, 20, 255 };
-const Color TEXTO_SUAVE  = { 130, 95, 65, 255 };
-const Color TEXTO_GANADOR = { 190, 120, 0, 255 };
+// Contra la máquina: el bot siempre es X y la persona siempre es O
+const Ficha FICHA_BOT    = FICHA_X;
+const Ficha FICHA_PERSONA = FICHA_O;
+
+// Segundos que "piensa" el bot antes de tirar, para que se vea su jugada
+const float ESPERA_BOT = 0.6f;
+
+enum Pantalla {
+    PANTALLA_MENU,
+    PANTALLA_NIVEL,
+    PANTALLA_MONEDA,
+    PANTALLA_PARTIDA
+};
 
 // Estado de una partida
 struct Partida {
@@ -32,25 +50,234 @@ struct Partida {
     int       lineaGanadora;   // 0-23 o SIN_LINEA
 };
 
-void NuevaPartida(Partida& partida) {
-    ReiniciarTablero(partida.tablero);
-    partida.turno = FICHA_X;
-    partida.resultado = EN_JUEGO;
-    partida.lineaGanadora = SIN_LINEA;
+// Todo lo que el juego tiene que recordar entre un cuadro y otro
+struct Juego {
+    Pantalla pantalla;
+    bool     contraMaquina;
+    NivelBot nivel;
+    Partida  partida;
+    Ficha    quienAbre;          // lo que salió en la moneda
+    float    tiempoMoneda;       // segundos desde que se lanzó la moneda
+    float    esperaBot;          // segundos que lleva "pensando" el bot
+    int      casillaBajoMouse;   // índice 0-26 o -1
+    bool     mostrarNumeros;
+    bool     salir;
+    Marcador marcadorPvP;
+    Marcador marcadorPvM;
+};
+
+// =====================================================================
+//  Cambios de pantalla
+// =====================================================================
+void IniciarJuego(Juego& juego) {
+    juego.pantalla = PANTALLA_MENU;
+    juego.contraMaquina = false;
+    juego.nivel = BOT_MEDIO;
+    juego.quienAbre = FICHA_X;
+    juego.tiempoMoneda = 0.0f;
+    juego.esperaBot = 0.0f;
+    juego.casillaBajoMouse = -1;
+    juego.mostrarNumeros = false;
+    juego.salir = false;
+    ReiniciarMarcador(juego.marcadorPvP);
+    ReiniciarMarcador(juego.marcadorPvM);
 }
 
-// Intenta tirar en la casilla. Si se pudo, revisa si alguien ganó y
-// pasa el turno.
-void JugarCasilla(Partida& partida, int casilla) {
+// Lanza la moneda: 50 % X, 50 % O
+void LanzarMoneda(Juego& juego) {
+    juego.quienAbre = (std::rand() % 2 == 0) ? FICHA_X : FICHA_O;
+    juego.tiempoMoneda = 0.0f;
+    juego.pantalla = PANTALLA_MONEDA;
+}
+
+void EmpezarPartida(Juego& juego) {
+    ReiniciarTablero(juego.partida.tablero);
+    juego.partida.turno = juego.quienAbre;
+    juego.partida.resultado = EN_JUEGO;
+    juego.partida.lineaGanadora = SIN_LINEA;
+    juego.esperaBot = 0.0f;
+    juego.casillaBajoMouse = -1;
+    juego.pantalla = PANTALLA_PARTIDA;
+}
+
+// =====================================================================
+//  Partida
+// =====================================================================
+Marcador& MarcadorActual(Juego& juego) {
+    if (juego.contraMaquina) return juego.marcadorPvM;
+    return juego.marcadorPvP;
+}
+
+bool EsTurnoDelBot(const Juego& juego) {
+    return juego.contraMaquina && juego.partida.turno == FICHA_BOT &&
+           juego.partida.resultado == EN_JUEGO;
+}
+
+// Intenta tirar en la casilla. Si se pudo, revisa si alguien ganó,
+// lo anota en el marcador y si no, pasa el turno.
+void JugarCasilla(Juego& juego, int casilla) {
+    Partida& partida = juego.partida;
     if (partida.resultado != EN_JUEGO) return;
     if (!Tirar(partida.tablero, casilla, partida.turno)) return;
+
     partida.resultado = EstadoDelJuego(partida.tablero, partida.lineaGanadora);
-    if (partida.resultado == EN_JUEGO) partida.turno = FichaContraria(partida.turno);
+    if (partida.resultado == EN_JUEGO) {
+        partida.turno = FichaContraria(partida.turno);
+    } else {
+        ContarResultado(MarcadorActual(juego), partida.resultado);
+    }
 }
 
-// ---------------------------------------------------------------------
-// Ventana
-// ---------------------------------------------------------------------
+// El bot espera un momento y luego tira
+void TurnoDelBot(Juego& juego) {
+    juego.esperaBot += GetFrameTime();
+    if (juego.esperaBot < ESPERA_BOT) return;
+    juego.esperaBot = 0.0f;
+    int casilla = ElegirJugada(juego.partida.tablero, FICHA_BOT, juego.nivel);
+    if (casilla != SIN_CASILLA) JugarCasilla(juego, casilla);
+}
+
+// Lee mouse y teclado durante la partida. Va ANTES de BeginDrawing.
+void ActualizarPartida(Juego& juego, Vista3D& vista) {
+    ActualizarVista(vista);
+    if (IsKeyPressed(KEY_N)) juego.mostrarNumeros = !juego.mostrarNumeros;
+
+    juego.casillaBajoMouse = -1;
+    if (juego.partida.resultado != EN_JUEGO) return;
+
+    if (EsTurnoDelBot(juego)) {
+        TurnoDelBot(juego);
+        return;
+    }
+    juego.casillaBajoMouse = CasillaBajoMouse(vista, juego.partida.tablero);
+    if (HuboClic(vista) && juego.casillaBajoMouse >= 0) {
+        JugarCasilla(juego, juego.casillaBajoMouse);
+        juego.casillaBajoMouse = -1;
+    }
+}
+
+// =====================================================================
+//  Textos que cambian según el modo
+// =====================================================================
+const char* NombreNivel(NivelBot nivel) {
+    if (nivel == BOT_FACIL) return "Fácil";
+    if (nivel == BOT_MEDIO) return "Medio";
+    return "Imposible";
+}
+
+std::string TextoModo(const Juego& juego) {
+    if (!juego.contraMaquina) return "Jugador contra jugador";
+    return std::string("Contra máquina - nivel ") + NombreNivel(juego.nivel);
+}
+
+// Quién abre, para la pantalla de la moneda
+std::string TextoQuienAbre(const Juego& juego) {
+    if (!juego.contraMaquina) {
+        return (juego.quienAbre == FICHA_X) ? "Abren las X (negras)" : "Abren las O (blancas)";
+    }
+    return (juego.quienAbre == FICHA_PERSONA) ? "¡Abres tú! (O blancas)" : "Abre la máquina (X negras)";
+}
+
+std::string TextoTurno(const Juego& juego) {
+    if (!juego.contraMaquina) {
+        return (juego.partida.turno == FICHA_X) ? "Turno de: X (negras)" : "Turno de: O (blancas)";
+    }
+    if (juego.partida.turno == FICHA_BOT) return "La máquina está pensando...";
+    return "Tu turno (O blancas)";
+}
+
+std::string TextoMarcador(const Juego& juego) {
+    if (!juego.contraMaquina) {
+        const Marcador& m = juego.marcadorPvP;
+        return "Marcador:  X " + std::to_string(m.ganadasX) + "  -  O " +
+               std::to_string(m.ganadasO) + "   Empates " + std::to_string(m.empates);
+    }
+    const Marcador& m = juego.marcadorPvM;
+    return "Marcador:  Tú " + std::to_string(m.ganadasO) + "  -  Máquina " +
+           std::to_string(m.ganadasX) + "   Empates " + std::to_string(m.empates);
+}
+
+std::string TextoResultado(const Juego& juego) {
+    Resultado r = juego.partida.resultado;
+    if (r == EMPATE) return "Empate: 26 casillas llenas";
+    if (!juego.contraMaquina) return (r == GANA_X) ? "¡Ganan las X (negras)!" : "¡Ganan las O (blancas)!";
+    if (r == GANA_O) return "¡Ganaste!";
+    return "Ganó la máquina";
+}
+
+std::string TextoLineaGanadora(const Juego& juego) {
+    if (juego.partida.lineaGanadora == SIN_LINEA) return "Nadie completó una de las 24 líneas";
+    const int* l = LINEAS[juego.partida.lineaGanadora];
+    return "Línea ganadora: " + std::to_string(l[0]) + " - " + std::to_string(l[1]) +
+           " - " + std::to_string(l[2]);
+}
+
+// =====================================================================
+//  Lo que se hace en cada pantalla (va entre BeginDrawing y EndDrawing)
+// =====================================================================
+void PasoMenu(Juego& juego, const Font& fuente) {
+    OpcionMenu opcion = PantallaMenu(fuente, juego.marcadorPvP, juego.marcadorPvM);
+    if (IsKeyPressed(KEY_ESCAPE)) opcion = OPCION_SALIR;
+
+    if (opcion == OPCION_PVP) {
+        juego.contraMaquina = false;
+        LanzarMoneda(juego);
+    }
+    if (opcion == OPCION_PVM) {
+        juego.contraMaquina = true;
+        juego.pantalla = PANTALLA_NIVEL;
+    }
+    if (opcion == OPCION_SALIR) juego.salir = true;
+}
+
+void PasoNivel(Juego& juego, const Font& fuente) {
+    int nivel = PantallaNivel(fuente);
+    if (nivel == NIVEL_VOLVER) juego.pantalla = PANTALLA_MENU;
+    if (nivel >= 0) {
+        juego.nivel = (NivelBot)nivel;
+        LanzarMoneda(juego);
+    }
+}
+
+void PasoMoneda(Juego& juego, const Font& fuente) {
+    juego.tiempoMoneda += GetFrameTime();
+    std::string texto = TextoQuienAbre(juego);
+    if (PantallaMoneda(fuente, juego.tiempoMoneda, juego.quienAbre, texto.c_str())) {
+        EmpezarPartida(juego);
+    }
+}
+
+void PasoPartida(Juego& juego, Vista3D& vista, const Font& fuente) {
+    const Partida& partida = juego.partida;
+    DibujarEscena3D(vista, partida.tablero, juego.casillaBajoMouse, partida.turno,
+                    partida.lineaGanadora);
+    if (juego.mostrarNumeros) DibujarNumerosCasillas(vista);
+
+    std::string modo = TextoModo(juego);
+    std::string marcador = TextoMarcador(juego);
+
+    if (partida.resultado == EN_JUEGO) {
+        std::string turno = TextoTurno(juego);
+        DibujarPanelJuego(fuente, modo.c_str(), turno.c_str(), partida.tablero.tiradas,
+                          marcador.c_str());
+        // ESC a media partida = regresar al menú (la partida se abandona)
+        if (IsKeyPressed(KEY_ESCAPE)) juego.pantalla = PANTALLA_MENU;
+        return;
+    }
+
+    // Al terminar, el marcador va dentro del panel de resultado
+    DibujarPanelJuego(fuente, modo.c_str(), "Partida terminada", partida.tablero.tiradas, "");
+    std::string mensaje = TextoResultado(juego);
+    std::string linea = TextoLineaGanadora(juego);
+    OpcionResultado opcion = PantallaResultado(fuente, mensaje.c_str(), linea.c_str(),
+                                               marcador.c_str());
+    if (opcion == RESULTADO_OTRA_VEZ) LanzarMoneda(juego);
+    if (opcion == RESULTADO_MENU) juego.pantalla = PANTALLA_MENU;
+}
+
+// =====================================================================
+//  Ventana
+// =====================================================================
 // Si la pantalla es chica (por ejemplo laptops de 1366x768), achica la
 // ventana para que quepa con la barra de título y la de tareas.
 void AjustarVentanaAPantalla() {
@@ -71,78 +298,37 @@ void AjustarVentanaAPantalla() {
     }
 }
 
-// ---------------------------------------------------------------------
-// Textos en pantalla
-// ---------------------------------------------------------------------
-const char* NombreFicha(Ficha ficha) {
-    return (ficha == FICHA_X) ? "X (negras)" : "O (blancas)";
-}
-
-void DibujarTextoCentrado(const std::string& texto, int y, int tamanio, Color color) {
-    int ancho = MeasureText(texto.c_str(), tamanio);
-    DrawText(texto.c_str(), (GetScreenWidth() - ancho) / 2, y, tamanio, color);
-}
-
-void DibujarInformacion(const Partida& partida) {
-    DrawText("GATO 3D", 20, 16, 32, TEXTO_FUERTE);
-
-    if (partida.resultado == EN_JUEGO) {
-        std::string texto = std::string("Turno de: ") + NombreFicha(partida.turno);
-        DrawText(texto.c_str(), 20, 58, 26, TEXTO_FUERTE);
-        std::string tiradas = "Tiradas: " + std::to_string(partida.tablero.tiradas) + " / 26";
-        DrawText(tiradas.c_str(), 20, 92, 20, TEXTO_SUAVE);
-    } else {
-        std::string mensaje = "EMPATE";
-        Color color = TEXTO_SUAVE;
-        if (partida.resultado == GANA_X) { mensaje = "GANAN LAS X (negras)";  color = TEXTO_GANADOR; }
-        if (partida.resultado == GANA_O) { mensaje = "GANAN LAS O (blancas)"; color = TEXTO_GANADOR; }
-        DibujarTextoCentrado(mensaje, 26, 48, color);
-        if (partida.lineaGanadora != SIN_LINEA) {
-            const int* l = LINEAS[partida.lineaGanadora];
-            std::string linea = "Linea " + std::to_string(l[0]) + " - " +
-                                std::to_string(l[1]) + " - " + std::to_string(l[2]);
-            DibujarTextoCentrado(linea, 92, 24, TEXTO_FUERTE);
-        }
-        DibujarTextoCentrado("Presiona R para jugar otra vez", 124, 22, TEXTO_SUAVE);
-    }
-
-    const char* ayuda = "Apunta a un tablero y da clic en una casilla   Arrastrar = girar   Rueda = zoom   N = numeros   R = reiniciar   ESC = salir";
-    DrawText(ayuda, 20, GetScreenHeight() - 30, 18, TEXTO_SUAVE);
-}
-
-// ---------------------------------------------------------------------
-// Programa principal
-// ---------------------------------------------------------------------
+// =====================================================================
+//  Programa principal
+// =====================================================================
 int main() {
+    std::srand((unsigned)std::time(nullptr));   // para que cada partida sea distinta
+
     SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);
     InitWindow(ANCHO_VENTANA, ALTO_VENTANA, "Gato 3D");
     AjustarVentanaAPantalla();
-    SetExitKey(KEY_ESCAPE);
+    SetExitKey(KEY_NULL);   // ESC no cierra: regresa al menú (en el menú sí sale)
     SetTargetFPS(60);
 
     Vista3D vista = CrearVista();
-    Partida partida;
-    NuevaPartida(partida);
-    bool mostrarNumeros = false;
+    Font fuente = CargarFuente();
+    Juego juego;
+    IniciarJuego(juego);
 
-    while (!WindowShouldClose()) {
-        // 1. Leer lo que hizo el jugador
-        ActualizarVista(vista);
-        int casilla = SIN_LINEA;   // -1 = ninguna
-        if (partida.resultado == EN_JUEGO) casilla = CasillaBajoMouse(vista, partida.tablero);
+    while (!WindowShouldClose() && !juego.salir) {
+        // 1. Leer lo que hizo el jugador en el tablero (y que tire el bot)
+        if (juego.pantalla == PANTALLA_PARTIDA) ActualizarPartida(juego, vista);
 
-        if (HuboClic(vista) && casilla >= 0) JugarCasilla(partida, casilla);
-        if (IsKeyPressed(KEY_R)) NuevaPartida(partida);
-        if (IsKeyPressed(KEY_N)) mostrarNumeros = !mostrarNumeros;
-
-        // 2. Dibujar
+        // 2. Dibujar la pantalla en la que estamos
         BeginDrawing();
-        DibujarEscena3D(vista, partida.tablero, casilla, partida.turno, partida.lineaGanadora);
-        if (mostrarNumeros) DibujarNumerosCasillas(vista);
-        DibujarInformacion(partida);
+        if (juego.pantalla == PANTALLA_MENU)        PasoMenu(juego, fuente);
+        else if (juego.pantalla == PANTALLA_NIVEL)  PasoNivel(juego, fuente);
+        else if (juego.pantalla == PANTALLA_MONEDA) PasoMoneda(juego, fuente);
+        else                                        PasoPartida(juego, vista, fuente);
         EndDrawing();
     }
 
+    LiberarFuente(fuente);
     LiberarVista(vista);
     CloseWindow();
     return 0;
