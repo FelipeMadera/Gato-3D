@@ -22,7 +22,7 @@ if not exist "%TDM%\gcc.exe" (
     echo.
     echo [ERROR] No encuentro el compilador de Dev-C++.
     echo Busque en:  C:\Program Files (x86^)\Embarcadero\Dev-Cpp\TDM-GCC-64\bin
-    echo Si Dev-C++ esta instalado en otra carpeta, pasale a Claude la ruta.
+    echo Si Dev-C++ esta instalado en otra carpeta, cambia la ruta TDM en este archivo.
     goto :error
 )
 set "PATH=%TDM%;%PATH%"
@@ -51,7 +51,7 @@ mingw32-make PLATFORM=PLATFORM_DESKTOP -B
 if errorlevel 1 (
     popd
     echo.
-    echo [ERROR] Fallo la compilacion de raylib. Toma captura y pasasela a Claude.
+    echo [ERROR] Fallo la compilacion de raylib. Revisa el mensaje de arriba.
     goto :error
 )
 popd

@@ -74,7 +74,7 @@ Lo que ya trae configurado (por si hay que revisarlo en **Proyecto → Opciones 
 - **Construir / Salida:** `Gato3D.exe`.
 
 **Regla del equipo:** cada vez que se agrega un `.cpp` nuevo en `src`, también se agrega a `Gato3D.dev`
-(Claude lo hace al subir código). Así Dev-C++, VS Code y Linux compilan exactamente los mismos archivos.
+Así Dev-C++, VS Code y Linux compilan exactamente los mismos archivos.
 
 ## C. Windows + VS Code
 

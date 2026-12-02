@@ -85,13 +85,13 @@ int JugadaImposible(const Tablero& tablero, Ficha fichaBot, PlanLuis& plan) {
 }
 
 // =====================================================================
-//  CORREGIDO: inspeccion()
-//  Antes revisaba las líneas a mano, comparaba con peligro1 (que nunca
-//  se calculaba, así que NUNCA tapaba) y contaba la casilla 14 como
-//  ficha del humano. Ahora hace lo mismo que pretendía, en orden:
+//  CORREGIDO: inspeccion()   (Luis, lee esto)
+//  Tu versión comparaba con peligro1, pero esa variable nunca se
+//  calculaba, así que NUNCA tapaba; y contaba la casilla 14 como ficha
+//  del humano. La dejé haciendo lo que querías, en este orden:
 //    1. si el bot puede completar una de las 24 líneas, gana;
 //    2. si el humano está a punto de completar una, la tapa;
-//    3. si no, play = true para que siga la ruta del plan.
+//    3. si no, play = true para que siga la ruta de tu plan.
 // =====================================================================
 void PlanLuis::inspeccion() {
     int gana = BuscarCasillaGanadora(tableroActual, fichaBot);
@@ -110,7 +110,7 @@ void PlanLuis::inspeccion() {
 }
 
 // =====================================================================
-//  Rutas del plan de Luis (su código, con las correcciones marcadas)
+//  Rutas de tu plan, Luis (tu código; lo que cambié dice CORREGIDO)
 // =====================================================================
 void PlanLuis::jugada1_centro() {
     jugada=1;
@@ -132,7 +132,7 @@ void PlanLuis::jugada1_centro() {
 
 void PlanLuis::jugada4_arista() {
     jugada=4;
-    // CORREGIDO: srand se llama solo una vez, en main.cpp
+    // CORREGIDO: quité tu srand de aquí; ahora va una sola vez en main.cpp
     int random , tem1=0 , tem2=0;
     if (alternativa==false) {
         for (int i=0; i<3; i++) {
@@ -162,7 +162,7 @@ void PlanLuis::jugada4_arista() {
     else if (remate==false) {
         if (ataque1==true) {
             random=(std::rand()%2)*2;
-            for (int i=0; i<3; i+=2) {   // CORREGIDO: decía i<2 y solo revisaba la esquina 0
+            for (int i=0; i<3; i+=2) {   // CORREGIDO: tenías i<2 y solo revisaba la esquina 0
                 if (gato[xtem][random][i]==0) {
                     gato[xtem][random][i]=player2;
                     remate=true;
@@ -175,7 +175,7 @@ void PlanLuis::jugada4_arista() {
             else {
                 random=0;
             }
-            for (int i=0; i<3; i+=2) {   // CORREGIDO: decía i<2 y solo revisaba la esquina 0
+            for (int i=0; i<3; i+=2) {   // CORREGIDO: tenías i<2 y solo revisaba la esquina 0
                 if (gato[xtem][random][i]==0) {
                     gato[xtem][random][i]=player2;
                     remate=true;
@@ -254,7 +254,7 @@ void PlanLuis::jugada4_arista() {
 
 void PlanLuis::jugada3_esquinado() {
     jugada=3;
-    // CORREGIDO: srand se llama solo una vez, en main.cpp
+    // CORREGIDO: quité tu srand de aquí; ahora va una sola vez en main.cpp
     int random;
     if (gato[2-x][2-x][x]==player1 && ataque1==false) {
         gato[1][x][x]=player2;
@@ -326,7 +326,7 @@ void PlanLuis::jugada2_esquina() {
 }
 
 void PlanLuis::ia_definitiva() {
-    // CORREGIDO: srand se llama solo una vez, en main.cpp
+    // CORREGIDO: quité tu srand de aquí; ahora va una sola vez en main.cpp
     if (juego==1) {
         x=(std::rand()%2)*2;
         gato[1][x][1]=player2;

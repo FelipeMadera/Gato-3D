@@ -14,19 +14,20 @@
 //  globales. Aquí esas variables viven DENTRO de un objeto (PlanLuis),
 //  así cada partida tiene su propio plan y no hay globales.
 //
-//  Correcciones (ver comentarios "CORREGIDO" en ia_luis.cpp):
-//    - inspeccion() nunca tapaba al humano (usaba peligro1, que nunca
-//      se calculaba) y contaba la casilla 14 como ficha del humano.
-//      Ahora gana si puede y si no, tapa, revisando las 24 líneas del
-//      motor.
-//    - Dos ciclos "for (i = 0; i < 2; i += 2)" solo revisaban i = 0;
-//      ahora revisan 0 y 2 (las dos esquinas).
-//    - srand(time(NULL)) se llamaba en cada jugada; ahora solo una vez
+//  Luis: aquí te dejo lo que le cambié a tu código para que lo leas
+//  (busca "CORREGIDO" en ia_luis.cpp):
+//    - Tu inspeccion() nunca tapaba: comparabas con peligro1, pero esa
+//      variable nunca se calculaba. También contaba la casilla 14 como
+//      ficha del humano. Ya gana si puede y si no, tapa, con las 24
+//      líneas del motor.
+//    - Tus dos ciclos "for (i = 0; i < 2; i += 2)" solo revisaban i = 0;
+//      los dejé con i < 3 para que revisen las dos esquinas (0 y 2).
+//    - Llamabas srand(time(NULL)) en cada jugada; lo dejé una sola vez
 //      al abrir el juego (main.cpp).
-//    - Red de seguridad: antes de hacer cada jugada del plan, el
-//      Minimax revisa que todavía asegure la victoria. Si el plan no
-//      tiene jugada (se atoraba en 12 de 33,573 partidas posibles) o
-//      la jugada ya no asegura ganar, tira el Minimax.
+//    - Le puse una red de seguridad: antes de cada jugada de tu plan, el
+//      Minimax revisa que todavía asegure la victoria. Si tu plan no
+//      tiene jugada (se atoraba en 12 de 33,573 partidas) o ya no
+//      asegura ganar, tira el Minimax.
 // =====================================================================
 #ifndef IA_LUIS_H
 #define IA_LUIS_H
